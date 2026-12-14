@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TÜBİTAK 1001 | Modüler Fotodiyot Tabanlı Güneş Yön Sensörü Simülasyonu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (3D Visualization) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Chart.js (Scientific Plots) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        space: {
+                            950: '#060913',
+                            900: '#0b1021',
+                            850: '#10172d',
+                            800: '#16203c',
+                            700: '#213057',
+                        },
+                        accent: {
+                            cyan: '#06b6d4',
+                            amber: '#f59e0b',
+                            emerald: '#10b981',
+                            rose: '#f43f5e',
+                            indigo: '#6366f1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #060913;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1021;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #213057;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+            border: 2px solid #ffffff;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #213057;
+            border-radius: 2px;
+        }
+        .glass-panel {
+            background: rgba(16, 23, 45, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+        }
+        .glow-amber {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500 selection:text-white">
+
+    <!-- TOP HEADER: PROJE KİMLİĞİ & TELEMETRİ DURUMU -->
+    <header class="glass-panel border-b border-slate-800 sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-[1800px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Sol: Proje Başlığı ve Kurum -->
+            <div class="flex items-start lg:items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/30 text-cyan-400 shrink-0 mt-0.5 lg:mt-0">
+                    <i data-lucide="sun" class="w-6 h-6 text-amber-400"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                            TÜBİTAK 1001 PROJESİ
+                        </span>
+                        <span class="text-xs font-medium text-slate-400 flex items-center gap-1">
+                            <i data-lucide="building-2" class="w-3.5 h-3.5 text-cyan-400"></i> Marmara Üniversitesi
+                        </span>
+                        <span class="text-xs font-medium text-slate-400 flex items-center gap-1">
+                            <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-400"></i> Yürütücü: Dr. Öğr. Üyesi Serkan AYDIN
+                        </span>
+                    </div>
+                    <h1 class="text-sm sm:text-base font-bold text-white tracking-tight mt-1 leading-snug">
+                        GNSS ve Küçük Uydu Platformlarına Yönelik Modüler Fotodiyot Tabanlı Güneş Yön Sensörünün Geliştirilmesi ve Açısal Ölçüm Performansının Optimizasyonu
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Sağ: Canlı Donanım & Telemetri Göstergeleri -->
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <div class="px-2.5 py-1.5 rounded-lg bg-space-900/90 border border-slate-700/80 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-slate-400">RS-422:</span>
+                    <span class="text-emerald-400 font-semibold" id="hdr-rate">10.0 Hz</span>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-space-900/90 border border-slate-700/80 flex items-center gap-2">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span class="text-slate-400">Güç:</span>
+                    <span class="text-amber-300 font-semibold" id="hdr-power">28V→3.3V (1.14W)</span>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-space-900/90 border border-slate-700/80 flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    <span class="text-slate-400">MCU:</span>
+                    <span class="text-cyan-300 font-semibold">ATmegaS64M1 (10-bit)</span>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-space-900/90 border border-slate-700/80 flex items-center gap-2">
+                    <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span class="text-slate-400">Sensör:</span>
+                    <span class="text-indigo-300 font-semibold">5× BPX 61 PIN</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT GRID -->
+    <main class="flex-1 max-w-[1800px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- SOL KONTROL PANELİ (4 Sütun -> xl: 3 Sütun) -->
+        <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3">
+            
+            <!-- 1. Geometri & Güneş Yönelim Açıları -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                        <i data-lucide="compass" class="w-4 h-4"></i> Geometri & Güneş Doğrultusu
+                    </h2>
+                    <button id="btn-auto-orbit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30 transition flex items-center gap-1">
+                        <i data-lucide="play" class="w-3 h-3" id="icon-orbit"></i>
+                        <span id="txt-orbit">Yörünge Taraması</span>
+                    </button>
+                </div>
+
+                <!-- Eğim Açısı (Beta) -->
+                <div class="mb-4">
+                    <label class="block text-xs text-slate-300 font-medium mb-1.5 flex justify-between">
+                        <span>Çevre Modül Eğim Açısı (<span class="font-mono text-cyan-400">β</span>)</span>
+                        <span class="text-[11px] text-slate-400">1 Merkez + 4 Çevre (90°)</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-2" id="beta-selector">
+                        <button data-beta="30" class="beta-btn py-1.5 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-space-900/60 text-slate-300 hover:border-cyan-500/50 transition">
+                            β = 30°
+                        </button>
+                        <button data-beta="45" class="beta-btn py-1.5 rounded-xl text-xs font-mono font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 shadow-sm transition">
+                            β = 45°
+                        </button>
+                        <button data-beta="60" class="beta-btn py-1.5 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-space-900/60 text-slate-300 hover:border-cyan-500/50 transition">
+                            β = 60°
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kutupsal Açı (Theta) -->
+                <div class="mb-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Kutupsal Açı (<span class="font-mono text-amber-400">θ</span>)</span>
+                        <span class="font-mono font-bold text-amber-400" id="val-theta">28.0°</span>
+                    </div>
+                    <input type="range" id="slider-theta" min="0" max="90" step="0.5" value="28" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+                        <span>0° (Zenit)</span>
+                        <span class="text-emerald-400/80">0°–60° Ana Bölge</span>
+                        <span>90° (Ufuk)</span>
+                    </div>
+                </div>
+
+                <!-- Azimut Açısı (Phi) -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Azimut Açısı (<span class="font-mono text-amber-400">φ</span>)</span>
+                        <span class="font-mono font-bold text-amber-400" id="val-phi">42.0°</span>
+                    </div>
+                    <input type="range" id="slider-phi" min="0" max="360" step="1" value="42" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+                        <span>0° (+X)</span>
+                        <span>90° (+Y)</span>
+                        <span>180° (-X)</span>
+                        <span>270° (-Y)</span>
+                        <span>360°</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Çevresel ve Optik Koşullar -->
+            <div class="glass-panel rounded-2xl p-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5 mb-3">
+                    <i data-lucide="thermometer-sun" class="w-4 h-4"></i> Çevresel & Optik Koşullar
+                </h2>
+
+                <!-- Işınım Seviyesi (E) -->
+                <div class="mb-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Işınım Şiddeti (<span class="font-mono text-amber-300">E</span>)</span>
+                        <span class="font-mono font-bold text-amber-300" id="val-irradiance">1000 W/m²</span>
+                    </div>
+                    <input type="range" id="slider-irradiance" min="200" max="1400" step="10" value="1000" class="w-full mb-1.5">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button data-irr="400" class="irr-preset py-1 rounded-lg text-[11px] font-mono bg-space-900 border border-slate-700 text-slate-300 hover:border-amber-400/50">Düşük (400)</button>
+                        <button data-irr="1000" class="irr-preset py-1 rounded-lg text-[11px] font-mono bg-amber-500/20 border border-amber-500/50 text-amber-300">Nominal (1000)</button>
+                        <button data-irr="1361" class="irr-preset py-1 rounded-lg text-[11px] font-mono bg-space-900 border border-slate-700 text-slate-300 hover:border-amber-400/50">AM0 (1361)</button>
+                    </div>
+                </div>
+
+                <!-- Ortam Sıcaklığı (T) -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Modül Sıcaklığı (<span class="font-mono text-rose-400">T</span>)</span>
+                        <span class="font-mono font-bold text-rose-300" id="val-temp">25 °C</span>
+                    </div>
+                    <input type="range" id="slider-temp" min="0" max="60" step="1" value="25" class="w-full mb-1.5">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button data-temp="0" class="temp-preset py-1 rounded-lg text-[11px] font-mono bg-space-900 border border-slate-700 text-slate-300 hover:border-cyan-400/50">0 °C (Soğuk)</button>
+                        <button data-temp="25" class="temp-preset py-1 rounded-lg text-[11px] font-mono bg-emerald-500/20 border border-emerald-500/50 text-emerald-300">25 °C (Oda)</button>
+                        <button data-temp="60" class="temp-preset py-1 rounded-lg text-[11px] font-mono bg-space-900 border border-slate-700 text-slate-300 hover:border-rose-400/50">60 °C (Sıcak)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Kalibrasyon & Kestirim Algoritması -->
+            <div class="glass-panel rounded-2xl p-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 mb-2.5">
+                    <i data-lucide="sliders" class="w-4 h-4"></i> Kestirim & Kalibrasyon Modeli
+                </h2>
+                <div class="space-y-2">
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-700/80 bg-space-900/60 cursor-pointer hover:border-slate-600 transition" id="lbl-cal-ideal">
+                        <input type="radio" name="cal-mode" value="ideal" class="mt-0.5 accent-amber-500">
+                        <div class="text-xs">
+                            <div class="font-semibold text-slate-200">İdeal Kosinüs Modeli (Kalibrasyonsuz)</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Kısıtlı En Küçük Kareler; kanal ofset, kazanç kayması ve sıcaklık düzeltmesi yok.</div>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 cursor-pointer transition" id="lbl-cal-calibrated">
+                        <input type="radio" name="cal-mode" value="calibrated" checked class="mt-0.5 accent-emerald-500">
+                        <div class="text-xs">
+                            <div class="font-semibold text-emerald-300 flex items-center gap-1.5">
+                                Kanal Bazlı Kalibre Edilmiş Model
+                                <span class="px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded text-[10px] font-mono">≥%20 RMSE İyileşme</span>
+                            </div>
+                            <div class="text-[11px] text-slate-300 mt-0.5">Kazanç ($k_i$), karanlık akım/ofset ($b_i(T)$), açısal yanıt ve ağırlıklı en küçük kareler kestirimi.</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 4. Arıza Enjeksiyonu & Çift Sensör Topolojisi -->
+            <div class="glass-panel rounded-2xl p-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5 mb-2.5">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i> Arıza Enjeksiyonu & Çift Sensör
+                </h2>
+
+                <!-- Çift Sensör Topolojisi -->
+                <div class="mb-3">
+                    <span class="block text-xs text-slate-300 font-medium mb-1.5">Uydu Yerleşim Topolojisi</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-single-sensor" class="py-1.5 px-2 rounded-xl text-xs font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 transition">
+                            Tek Sensör (+Z Yüzü)
+                        </button>
+                        <button id="btn-dual-sensor" class="py-1.5 px-2 rounded-xl text-xs font-semibold border border-slate-700 bg-space-900/60 text-slate-300 hover:border-cyan-500/50 transition">
+                            Çift Sensör (±Z Karşıt)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tek-Kanal Arıza Seçimi -->
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1">Tek-Kanal Arıza Simülasyonu (FDIR)</label>
+                    <select id="select-fault" class="w-full bg-space-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500">
+                        <option value="none">Sağlam (Tüm 5 Kanal Aktif)</option>
+                        <option value="ch1_open">CH1 (Merkez) — Açık Devre / Kopuk (0 V)</option>
+                        <option value="ch2_open">CH2 (+X Doğu) — Açık Devre / Kopuk (0 V)</option>
+                        <option value="ch3_sat">CH3 (+Y Kuzey) — TIA Doyum Arızası (3.3 V)</option>
+                        <option value="ch4_open">CH4 (-X Batı) — Açık Devre / Kopuk (0 V)</option>
+                        <option value="ch5_sat">CH5 (-Y Güney) — TIA Doyum Arızası (3.3 V)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 5. Uydu Seviyesi GNSS / IMU / Güneş Füzyonu -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+                        <i data-lucide="satellite" class="w-4 h-4"></i> Uydu Seviyesi GNSS/IMU Füzyon
+                    </h2>
+                    <span id="gnss-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        GNSS KİLİTLİ
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">
+                    GNSS kesintisi sırasında dinamik yörünge yayılımı ve IMU jiroskop entegrasyonu ile kestirim sürdürülür; Güneş sensörü yönelim sürüklenmesini sınırlar.
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-gnss-outage" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="wifi-off" class="w-3.5 h-3.5"></i>
+                        <span>Kesinti Tetikle</span>
+                    </button>
+                    <button id="btn-gnss-restore" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>GNSS Geri Getir</span>
+                    </button>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- ANA GÖRSELLEŞTİRME & ANALİZ ALANI (8 Sütun -> xl: 9 Sütun) -->
+        <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
+
+            <!-- ÜST KPI KARTLARI -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- KPI 1: Anlık Açısal Hata -->
+                <div class="glass-panel rounded-2xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                        <span>Anlık Açısal Hata (<span class="font-mono">Δα</span>)</span>
+                        <i data-lucide="crosshair" class="w-4 h-4 text-cyan-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-bold text-white" id="kpi-inst-err">1.84°</span>
+                        <span class="text-xs font-mono text-emerald-400" id="kpi-valid-flag">GEÇERLİ</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1" id="kpi-err-sub">Hedef (0°–60°): ≤ 5.00°</div>
+                </div>
+
+                <!-- KPI 2: Bölgesel RMSE (0-60°) -->
+                <div class="glass-panel rounded-2xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                        <span>Ana Bölge RMSE (0°–60°)</span>
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-bold text-emerald-400" id="kpi-rmse">2.41°</span>
+                        <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300" id="kpi-rmse-gain">-%34.2 İyileşme</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1" id="kpi-rmse-comp">İdeal Model RMSE: 3.66°</div>
+                </div>
+
+                <!-- KPI 3: Etkin Kapsama Oranı -->
+                <div class="glass-panel rounded-2xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                        <span>Etkin Yönsel Kapsama</span>
+                        <i data-lucide="globe" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-bold text-amber-400" id="kpi-coverage">58.4%</span>
+                        <span class="text-xs font-mono text-slate-300" id="kpi-fov-deg">FOV: ±78°</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1" id="kpi-cov-sub">Tek Sensör (+Z Yarımküre)</div>
+                </div>
+
+                <!-- KPI 4: Güç & İşlem Süresi -->
+                <div class="glass-panel rounded-2xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                        <span>Güç Tüketimi & MCU Yükü</span>
+                        <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-bold text-indigo-300" id="kpi-power">1.14 W</span>
+                        <span class="text-xs font-mono text-emerald-400">(&lt; 2.0 W Hedef)</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1 font-mono" id="kpi-mcu-time">Kestirim: 1.85 ms @ 8 MHz</div>
+                </div>
+            </div>
+
+            <!-- ORTA BÖLÜM: 3B SENSÖR MODELİ + 5-KANAL TIA/ADC TELEMETRİ -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                
+                <!-- 3B İnteraktif Sensör & Güneş Vektörü Canvas (7 Sütun) -->
+                <div class="xl:col-span-7 glass-panel rounded-2xl p-3 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                                <i data-lucide="box" class="w-4 h-4 text-cyan-400"></i> 3B Modüler Sensör Geometrisi & Güneş Vektörü
+                            </h3>
+                            <p class="text-[11px] text-slate-400">Sürükleyerek döndürün • Tekerlek ile yakınlaştırın • 20×20 mm BPX 61 Modülleri</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px] font-mono">
+                            <span class="flex items-center gap-1 text-amber-400">
+                                <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Gerçek (<span class="italic">s<sub>ref</sub></span>)
+                            </span>
+                            <span class="flex items-center gap-1 text-cyan-400">
+                                <span class="w-3 h-0.5 bg-cyan-400 inline-block border-b border-dashed"></span> Kestirilen (<span class="italic">ŝ</span>)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="three-container" class="relative w-full h-[360px] sm:h-[400px] rounded-xl overflow-hidden bg-space-950 border border-slate-800/80 cursor-grab active:cursor-grabbing">
+                        <!-- Overlay Vektör Koordinatları -->
+                        <div class="absolute top-3 left-3 bg-space-900/85 backdrop-blur-md border border-slate-700/70 rounded-lg p-2 text-[11px] font-mono pointer-events-none space-y-1">
+                            <div class="text-amber-400">s<sub>ref</sub> = [<span id="vec-ref-x">0.349</span>, <span id="vec-ref-y">0.314</span>, <span id="vec-ref-z">0.883</span>]</div>
+                            <div class="text-cyan-400">ŝ<sub>est</sub> = [<span id="vec-est-x">0.355</span>, <span id="vec-est-y">0.308</span>, <span id="vec-est-z">0.883</span>]</div>
+                            <div class="text-slate-400">Aktif Sensör Yüzü: <span id="active-face-lbl" class="text-white font-semibold">+Z (Üst)</span></div>
+                        </div>
+
+                        <!-- Kamera Sıfırlama Butonu -->
+                        <button id="btn-reset-cam" class="absolute bottom-3 right-3 px-2.5 py-1.5 rounded-lg bg-space-900/90 border border-slate-700 text-[11px] text-slate-300 hover:text-white hover:border-cyan-500/50 transition flex items-center gap-1">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Kamerayı Sıfırla
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5-Kanal TIA & ATmegaS64M1 10-bit ADC Telemetri (5 Sütun) -->
+                <div class="xl:col-span-5 glass-panel rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                                    <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> 5-Kanal Analog Ön Uç (TIA) & ADC
+                                </h3>
+                                <p class="text-[11px] text-slate-400">BPX 61 PIN + TLV9061 TIA (3.3V) → ATmegaS64M1 10-bit ADC</p>
+                            </div>
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">
+                                V<sub>REF</sub> = 3.30 V
+                            </span>
+                        </div>
+
+                        <!-- Kanal Kartları Listesi -->
+                        <div class="space-y-2.5" id="channels-container">
+                            <!-- JS ile dinamik olarak doldurulacak -->
+                        </div>
+                    </div>
+
+                    <!-- RS-422 Canlı Paket Çerçevesi -->
+                    <div class="mt-3 pt-3 border-t border-slate-800">
+                        <div class="flex items-center justify-between text-[11px] mb-1">
+                            <span class="text-slate-400 font-semibold flex items-center gap-1">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5 text-cyan-400"></i> RS-422 Telemetri Çerçevesi (115200 bps)
+                            </span>
+                            <span class="font-mono text-emerald-400 text-[10px]" id="rs422-crc">CRC16: OK</span>
+                        </div>
+                        <div class="bg-space-950 border border-slate-800 rounded-lg p-2 font-mono text-[10px] text-cyan-300/90 overflow-x-auto whitespace-nowrap" id="rs422-packet">
+                            AA 55 01 10 03 8A 02 1F 02 4C 00 91 00 A4 01 4E 01 38 03 73 00 B8 7F 2E
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ALT BÖLÜM: BİLİMSEL ANALİZ & KARŞILAŞTIRMA GRAFİKLERİ (SEKMELİ) -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
+                    <div class="flex flex-wrap gap-2">
+                        <button data-tab="tab-geometry" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Geometri & Kalibrasyon Hata Analizi (θ: 0°–90°)
+                        </button>
+                        <button data-tab="tab-fusion" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-space-900/70 text-slate-400 border border-slate-700 hover:text-slate-200 transition flex items-center gap-1.5">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> GNSS / IMU / Güneş Füzyon & Kesinti Analizi
+                        </button>
+                        <button data-tab="tab-architecture" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-space-900/70 text-slate-400 border border-slate-700 hover:text-slate-200 transition flex items-center gap-1.5">
+                            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Donanım Mimarisi & İP Özeti
+                        </button>
+                    </div>
+                    <div class="text-[11px] font-mono text-slate-400" id="chart-context-info">
+                        Aktif: β = 45° | T = 25°C | E = 1000 W/m²
+                    </div>
+                </div>
+
+                <!-- SEKME 1: Geometri (30°, 45°, 60°) & Kalibrasyon Karşılaştırması -->
+                <div id="tab-geometry" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                    <div class="lg:col-span-8 h-[270px] relative">
+                        <canvas id="chart-angle-error"></canvas>
+                    </div>
+                    <div class="lg:col-span-4 space-y-2.5 text-xs">
+                        <div class="p-3 rounded-xl bg-space-900/80 border border-slate-800">
+                            <div class="font-bold text-cyan-300 mb-1 flex items-center justify-between">
+                                <span>Hipotez H1 & H2 Doğrulama Özeti</span>
+                                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">MATLAB Modeli</span>
+                            </div>
+                            <p class="text-slate-300 text-[11px] leading-relaxed">
+                                • <b>β = 30°:</b> Merkez eksene yakın (0°–45°) bölgede yüksek hassasiyet sağlar, ancak 65° üzeri kutupsal açılarda yan modül sinyalleri hızla zayıflar.<br>
+                                • <b>β = 45°:</b> 0°–60° ana görev bölgesinde en dengeli SNR ve &lt;3° RMSE sunar.<br>
+                                • <b>β = 60°:</b> Görüş alanını (FOV) genişletir; ancak zenit (θ≈0°) civarında yan kanalların kosinüs izdüşümü azaldığı için gürültü duyarlılığı artar.
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 font-mono text-center">
+                            <div class="p-2 rounded-xl bg-space-900 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">β=30° RMSE</div>
+                                <div class="text-sm font-bold text-sky-400" id="stat-rmse-30">2.68°</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-space-900 border border-cyan-500/40">
+                                <div class="text-[10px] text-slate-400">β=45° RMSE</div>
+                                <div class="text-sm font-bold text-emerald-400" id="stat-rmse-45">2.41°</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-space-900 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">β=60° RMSE</div>
+                                <div class="text-sm font-bold text-amber-400" id="stat-rmse-60">3.12°</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 2: GNSS / IMU / Güneş Füzyon Zaman Serisi -->
+                <div id="tab-fusion" class="tab-content hidden grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                    <div class="lg:col-span-8 h-[270px] relative">
+                        <canvas id="chart-fusion"></canvas>
+                    </div>
+                    <div class="lg:col-span-4 space-y-2.5 text-xs">
+                        <div class="p-3 rounded-xl bg-space-900/80 border border-slate-800">
+                            <div class="font-bold text-indigo-300 mb-1 flex items-center justify-between">
+                                <span>Hipotez H5: GNSS Kesinti Davranışı</span>
+                                <span id="fusion-status-pill" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Nominal Füzyon</span>
+                            </div>
+                            <p class="text-slate-300 text-[11px] leading-relaxed">
+                                GNSS sinyali kesildiğinde uydu konumu dinamik yörünge yayılımı ile kestirilir (hata zamanla büyür). Yönelim kestiriminde ise IMU jiroskop sürüklenmesi <b>Güneş yön sensörü vektörü</b> ile sürekli düzeltilerek 3-eksenli hata sınırlandırılır.
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 font-mono">
+                            <div class="p-2.5 rounded-xl bg-space-900 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">Yönelim Hatası (Güneş+IMU)</div>
+                                <div class="text-base font-bold text-emerald-400" id="fusion-att-err">0.42°</div>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-space-900 border border-slate-800">
+                                <div class="text-[10px] text-slate-400">Yalnız IMU Sürüklenmesi</div>
+                                <div class="text-base font-bold text-rose-400" id="fusion-imu-only">0.45°</div>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-space-900 border border-slate-800 col-span-2 flex justify-between items-center">
+                                <span class="text-[10px] text-slate-400">Konum Belirsizliği (Yörünge Yayılımı):</span>
+                                <span class="text-sm font-bold text-amber-400" id="fusion-pos-err">1.8 m</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 3: Donanım Mimarisi ve Proje İş Paketleri Özeti -->
+                <div id="tab-architecture" class="tab-content hidden grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div class="p-3.5 rounded-xl bg-space-900/80 border border-slate-800 space-y-1.5">
+                        <div class="font-bold text-cyan-400 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-4 h-4"></i> Elektro-Optik & Analog Ön Uç
+                        </div>
+                        <ul class="text-[11px] text-slate-300 space-y-1 list-disc list-inside">
+                            <li><b>Fotodiyot:</b> 5 × ams OSRAM BPX 61 Silikon PIN (20×20 mm bağımsız modüller).</li>
+                            <li><b>TIA Katı:</b> 3.3V beslemeli düşük ofsetli op-amp (TLV9061), $R_f$ ve $C_f$ faz kompanzasyonlu.</li>
+                            <li><b>Mekanik Yapı:</b> İç kenarı yüksek, dış kenarı alçak 30°/45°/60° değiştirilebilir taşıyıcı.</li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-space-900/80 border border-slate-800 space-y-1.5">
+                        <div class="font-bold text-amber-400 flex items-center gap-1.5">
+                            <i data-lucide="cpu" class="w-4 h-4"></i> Gömülü İşlemci & Uydu Arayüzü
+                        </div>
+                        <ul class="text-[11px] text-slate-300 space-y-1 list-disc list-inside">
+                            <li><b>MCU:</b> Microchip ATmegaS64M1 (Radyasyona dayanımlı 8-bit AVR, 10-bit ADC).</li>
+                            <li><b>Güç & Veri:</b> Nominal 28V uydu barası → 3.3V regüle, tam çift yönlü RS-422 (≥10 Hz).</li>
+                            <li><b>FDIR:</b> Doyum (3.3V) ve açık devre (0V) kanal dışlama ve geçerlilik bayrağı üretimi.</li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-space-900/80 border border-slate-800 space-y-1.5">
+                        <div class="font-bold text-emerald-400 flex items-center gap-1.5">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i> TÜBİTAK 1001 İş Paketleri (24 Ay)
+                        </div>
+                        <ul class="text-[11px] text-slate-300 space-y-1">
+                            <li><span class="text-cyan-400 font-mono">İP1 (%20):</span> Optik-geometrik MATLAB modeli</li>
+                            <li><span class="text-cyan-400 font-mono">İP2 (%25):</span> Analog ön uç & 2 mekanik prototip</li>
+                            <li><span class="text-cyan-400 font-mono">İP3 (%15):</span> Gömülü yazılım & RS-422 arayüzü</li>
+                            <li><span class="text-cyan-400 font-mono">İP4 (%20):</span> Kalibrasyon & gömülü kestirim</li>
+                            <li><span class="text-cyan-400 font-mono">İP5 (%20):</span> Laboratuvar testleri & GNSS/IMU analizi</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+<style>
+#mission-sim{--ms-bg:#080e1c;--ms-border:#263653;--ms-muted:#9aaac0;color:#e2e8f0;grid-column:1/-1;margin-top:4px;padding:18px;font-family:Inter,Arial,sans-serif;background:#10172d;border:1px solid #263653;border-radius:18px;min-width:0} #mission-sim *{box-sizing:border-box}#mission-sim h2,#mission-sim h3,#mission-sim p{margin:0}#mission-sim button,#mission-sim select{font:inherit;color:#dce8f7;background:#0b1427;border:1px solid #334563;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:12px}#mission-sim button:hover,#mission-sim button:focus-visible{border-color:#22d3ee;color:#fff}#mission-sim button[aria-pressed=true]{background:#103849;border-color:#22d3ee;color:#a5f3fc}#mission-sim label{font-size:11px;color:#c6d2e3}#mission-sim input[type=range]{width:100%;accent-color:#22d3ee}#mission-sim input[type=checkbox]{accent-color:#22d3ee}#mission-sim .ms-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}#mission-sim .ms-tag{font:600 10px/1.4 'JetBrains Mono',monospace;color:#67e8f9;letter-spacing:1.5px}#mission-sim h2{font-size:21px;font-weight:700;letter-spacing:-.4px;color:#f1f5f9;margin-top:5px}#mission-sim .ms-sub{font-size:11px;line-height:1.55;color:var(--ms-muted);margin-top:5px}#mission-sim .ms-layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:12px}#mission-sim .ms-view{min-width:0;display:flex;flex-direction:column;gap:9px}#mission-sim .ms-scene{position:relative;height:510px;min-height:340px;background:#030712;border:1px solid var(--ms-border);border-radius:12px;overflow:hidden}#ms-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#ms-canvas:active{cursor:grabbing}#mission-sim .ms-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mission-sim .ms-toolbar button{padding:6px 10px}#mission-sim .ms-panel{background:#0b1223;border:1px solid var(--ms-border);border-radius:11px;padding:11px;min-width:0}#mission-sim .ms-panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:#67e8f9;margin-bottom:8px;font-weight:700}#mission-sim .ms-controls{display:grid;gap:9px;align-content:start}#mission-sim .ms-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#mission-sim .ms-control{display:grid;gap:5px;margin-bottom:8px}#mission-sim .ms-control:last-child{margin-bottom:0}#mission-sim .ms-control select{width:100%}#mission-sim .ms-label{display:flex;justify-content:space-between;gap:5px;align-items:center}#mission-sim .ms-mono{font:11px/1.4 'JetBrains Mono',Consolas,monospace;color:#d6e6f8}#mission-sim .ms-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}#mission-sim .ms-kpi{border-radius:10px;background:#0b1223;border:1px solid var(--ms-border);padding:10px;min-width:0}#mission-sim .ms-kpi span{font-size:10px;color:var(--ms-muted);display:block;margin-bottom:5px}#mission-sim .ms-kpi strong{font:600 16px/1.25 'JetBrains Mono',Consolas,monospace;color:#e5edf9;overflow-wrap:anywhere}#mission-sim .ms-overlay{position:absolute;top:12px;left:12px;pointer-events:none;padding:7px 9px;background:#07101de0;border:1px solid #283751;border-radius:8px;font:10px/1.6 'JetBrains Mono',monospace;color:#bfdbfe}#mission-sim .ms-scale{position:absolute;bottom:9px;left:12px;right:12px;pointer-events:none;color:#91a3ba;font-size:10px;line-height:1.5;text-shadow:0 1px 4px #000}#mission-sim .ms-vectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 9px}#mission-sim .ms-vectors label{display:flex;align-items:center;gap:5px;white-space:nowrap}#mission-sim .ms-data{display:grid;grid-template-columns:1fr 1fr;gap:9px}#mission-sim .ms-data table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}#mission-sim .ms-data td{border-top:1px solid #1c2b43;padding:6px 3px;vertical-align:top}#mission-sim .ms-data td:first-child{width:42%;color:#aebcd0}#mission-sim .ms-data td:last-child{font:10px/1.5 'JetBrains Mono',monospace;overflow-wrap:anywhere;text-align:right}#mission-sim .ms-note{font-size:10px;line-height:1.55;color:#a3b4c9;margin-top:7px}#mission-sim .ms-sensor-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}#mission-sim .ms-sensor-grid div{background:#080e1c;border:1px solid #263653;padding:6px 3px;text-align:center;border-radius:7px;font:10px/1.5 'JetBrains Mono',monospace}#mission-sim .ms-sensor-grid b{display:block;color:#67e8f9;font-size:11px}#mission-sim .ms-bar{height:4px;border-radius:4px;background:#253147;overflow:hidden;margin:5px 0}#mission-sim .ms-bar i{display:block;height:100%;background:#fbbf24;width:0}#mission-sim .ms-status{padding:8px;border-radius:7px;border:1px solid #334563;background:#101c31;font-size:11px;line-height:1.5;margin-top:7px}#mission-sim .ms-accent{color:#fbbf24}#mission-sim .ms-danger{color:#fda4af}#mission-sim .ms-green{color:#6ee7b7}#mission-sim .ms-link{color:#67e8f9;text-decoration:underline} @media(max-width:1050px){#mission-sim .ms-layout{grid-template-columns:1fr}#mission-sim .ms-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){#mission-sim{padding:10px}#mission-sim .ms-kpis,#mission-sim .ms-data,#mission-sim .ms-controls{grid-template-columns:repeat(2,minmax(0,1fr))}#mission-sim .ms-controls{grid-template-columns:1fr}#mission-sim .ms-data{grid-template-columns:1fr}#mission-sim .ms-scene{height:380px}#mission-sim .ms-vectors{grid-template-columns:repeat(2,minmax(0,1fr))}#mission-sim .ms-kpi strong{font-size:13px}}
+</style>
+<section id="mission-sim" aria-label="Uydu ve Uzay Görev Simülasyonu">
+ <div class="ms-head"><div><div class="ms-tag">TÜBİTAK 1001 • H4 / H5 • SİSTEM SEVİYESİ</div><h2>Uydu ve Uzay Görev Simülasyonu</h2><p class="ms-sub">Modüler Güneş yön sensörünün yörüngede, gölgelenmede ve GNSS kesintisindeki davranışı.</p></div><div class="ms-toolbar"><button id="ms-play" aria-pressed="true">⏸ Duraklat</button><button id="ms-reset">↻ Sıfırla</button></div></div>
+ <div class="ms-kpis"><div class="ms-kpi"><span>Yörünge irtifası</span><strong id="ms-alt-kpi">—</strong></div><div class="ms-kpi"><span>GNSS durumu</span><strong id="ms-gnss-kpi">—</strong></div><div class="ms-kpi"><span>Güneş sensörü</span><strong id="ms-sun-kpi">—</strong></div><div class="ms-kpi"><span>Konum kestirim hatası</span><strong id="ms-pos-kpi">—</strong></div></div>
+ <div class="ms-layout"><div class="ms-view">
+  <div class="ms-toolbar" id="ms-focus"><button data-focus="earth" aria-pressed="true">Dünya / yörünge</button><button data-focus="sat" aria-pressed="false">Uydu</button><button data-focus="sun" aria-pressed="false">Güneş</button><button data-focus="jupiter" aria-pressed="false">Jüpiter</button><button data-focus="all" aria-pressed="false">Güneş sistemi</button></div>
+  <div class="ms-scene"><canvas id="ms-canvas" aria-label="Döndürülebilir üç boyutlu uzay sahnesi"></canvas><div class="ms-overlay"><div id="ms-clock">T + 00:00:00</div><div id="ms-phase-label">Dünya yörüngesi</div></div><div class="ms-scale">Sürükle: kamera • Tekerlek: yakınlaş/uzaklaş • Gezegenler ve ok boyları görsel ölçeklidir; konumlar temsili, efemeris değildir.</div></div>
+  <div class="ms-panel"><h3>Vektörler ve alan çizgileri</h3><div class="ms-vectors" id="ms-vector-options"></div></div>
+  <div class="ms-data"><div class="ms-panel"><h3>Yörünge ve uzay ortamı • ECI</h3><table><tbody id="ms-orbit-data"></tbody></table></div><div class="ms-panel"><h3>IMU ve Güneş yön kestirimi • Gövde</h3><table><tbody id="ms-imu-data"></tbody></table><div class="ms-sensor-grid" id="ms-channels"></div><p class="ms-note" id="ms-face">—</p></div></div>
+ </div><div class="ms-controls">
+  <div class="ms-panel"><h3>01 / Yörünge</h3><div class="ms-control"><label for="ms-orbit">Görev yörüngesi</label><select id="ms-orbit"><option value="550">LEO · 550 km</option><option value="20200" selected>MEO · 20.200 km (GNSS)</option><option value="35786">GEO irtifası · 35.786 km</option><option value="80000">Yüksek Dünya yörüngesi · 80.000 km</option></select></div><div class="ms-control"><label for="ms-speed">Simülasyon zamanı</label><select id="ms-speed"><option value="1">1× gerçek zaman</option><option value="60" selected>60×</option><option value="300">300×</option><option value="1200">1200×</option></select></div><div class="ms-two"><button id="ms-eclipse">Gölgeye gir</button><button id="ms-light">Gölgeden çık</button></div><p class="ms-note">Dairesel, ekvatoral iki cisim yörüngesi; gölge komutları uyduyu ilgili yörünge fazına taşır.</p></div>
+  <div class="ms-panel"><h3>02 / Uydu yönelimi ve sensör</h3><div class="ms-control"><div class="ms-label"><label for="ms-spin">Gövde açısal hızı (Y)</label><span id="ms-spin-value" class="ms-mono">0.05 °/s</span></div><input id="ms-spin" type="range" min="-1" max="1" step="0.01" value="0.05"></div><div class="ms-control"><label for="ms-beta">Modül eğimi β</label><select id="ms-beta"><option value="30">30°</option><option value="45" selected>45°</option><option value="60">60°</option></select></div><div class="ms-control"><label><input type="checkbox" id="ms-dual"> Karşıt iki sensör (+Z / −Z)</label><label><input type="checkbox" id="ms-correct" checked> Güneş vektörü ile IMU düzeltmesi</label></div><button id="ms-point" style="width:100%">Sensörü Güneş'e yönelt</button><p class="ms-note">Serbest düşüşte ivmeölçer özgül kuvveti yaklaşık sıfırdır. Güneş vektörü etrafındaki dönüş gözlenemez.</p></div>
+  <div class="ms-panel"><h3>03 / Güneş patlaması</h3><div class="ms-control"><label for="ms-flare-class">GOES yumuşak X-ışını sınıfı</label><select id="ms-flare-class"><option value="C">C1 · 10⁻⁶ W/m²</option><option value="M" selected>M1 · 10⁻⁵ W/m²</option><option value="X">X1 · 10⁻⁴ W/m²</option></select></div><div class="ms-control"><label><input id="ms-cme" type="checkbox" checked> Temsili Dünya yönlü CME</label><label><input id="ms-flare-gnss" type="checkbox" checked> Varışta örnek GNSS kesintisi uygula</label></div><div class="ms-two"><button id="ms-flare" style="border-color:#b45309;color:#fbbf24">☀ Patlama başlat</button><button id="ms-flare-reset">Temizle</button></div><div id="ms-flare-status" class="ms-status">Nominal Güneş aktivitesi.</div><p class="ms-note">EM varışı ≈ 499 s; 1.000 km/s CME ≈ 41,6 saat. Animasyon iki ayrı hızlandırılmış zaman ölçeğindedir. X-ışını sınıfı BPX 61 optik doyumunu belirlemez. <a class="ms-link" href="https://www.spaceweather.gov/phenomena/solar-flares-radio-blackouts" target="_blank" rel="noopener">NOAA</a></p></div>
+  <div class="ms-panel"><h3>04 / GNSS kesintisi</h3><div class="ms-two"><button id="ms-loss" style="color:#fda4af">GNSS kes</button><button id="ms-restore" style="color:#6ee7b7">GNSS geri getir</button></div><div id="ms-nav-status" class="ms-status">—</div><p class="ms-note">Kesintide son durumdan yörünge yayılımı; dönüşte örnek konum/hız düzeltmesi. İrtifa tek başına sinyal kaybı değildir.</p></div>
+ </div></div>
+ <p class="ms-note" style="margin-top:12px">Ön tasarım simülasyonu • Dünya yerel alanı: eğik dipol yaklaşımı (IGRF değil); Güneş/Jüpiter çizgileri temsili. Sayısal sonuçlar deneysel ölçüm veya uçuş yeterliliği değildir. Bu sahne üstteki bağımsız sensör test düzeneğini değiştirmez.</p>
+</section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/80 py-2.5 px-4 text-center text-[11px] text-slate-500">
+        TÜBİTAK 1001 Araştırma Projesi Etkileşimli Mühendislik Simülasyonu • Marmara Üniversitesi • Laboratuvar Doğrulama & Algoritma Optimizasyon Ortamı
+    </footer>
+
+    <!-- JAVASCRIPT SIMULATION ENGINE -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // =========================================================================
+        // 1. FİZİKSEL & MATEMATİKSEL SENSÖR MODELİ (BPX 61 + TIA + ATmegaS64M1)
+        // =========================================================================
+        const DEG2RAD = Math.PI / 180;
+        const RAD2DEG = 180 / Math.PI;
+
+        // Simülasyon Durum Değişkenleri
+        const state = {
+            beta: 45,               // Çevre modül eğim açısı (30, 45, 60 deg)
+            theta: 28.0,            // Güneş kutupsal açısı (0 - 90 deg)
+            phi: 42.0,              // Güneş azimut açısı (0 - 360 deg)
+            irradiance: 1000,       // W/m^2 (Nominal 1000, AM0 1361)
+            temp: 25,               // °C (0 - 60)
+            calMode: 'calibrated',  // 'ideal' veya 'calibrated'
+            dualSensor: false,      // Tek sensör (+Z) vs Çift sensör (±Z)
+            fault: 'none',          // 'none', 'ch1_open', 'ch2_open', 'ch3_sat', 'ch4_open', 'ch5_sat'
+            autoOrbit: false,       // Otomatik yörünge taraması
+            gnssOutage: false,      // GNSS kesintisi aktif mi?
+            outageDuration: 0,      // Saniye cinsinden kesinti süresi
+            simTime: 0              // Toplam simülasyon zamanı (s)
+        };
+
+        // Kanal Karakteristik Parametreleri (Üretim toleransları & sıcaklık katsayıları)
+        // CH1: Merkez, CH2: +X (Doğu), CH3: +Y (Kuzey), CH4: -X (Batı), CH5: -Y (Güney)
+        const channelSpecs = [
+            { id: 1, name: 'CH1 (Merkez)', az: 0,   isCenter: true,  gainErr: 1.018, offset25: 0.014, tempCoeff: 0.0012 },
+            { id: 2, name: 'CH2 (+X Doğu)', az: 0,   isCenter: false, gainErr: 0.976, offset25: 0.021, tempCoeff: 0.0015 },
+            { id: 3, name: 'CH3 (+Y Kuzey)',az: 90,  isCenter: false, gainErr: 1.031, offset25: 0.011, tempCoeff: 0.0011 },
+            { id: 4, name: 'CH4 (-X Batı)', az: 180, isCenter: false, gainErr: 0.984, offset25: 0.018, tempCoeff: 0.0014 },
+            { id: 5, name: 'CH5 (-Y Güney)',az: 270, isCenter: false, gainErr: 1.012, offset25: 0.016, tempCoeff: 0.0013 }
+        ];
+
+        // BPX 61 + TIA Fiziksel Sabitleri
+        const R_RESPONSIVITY = 0.62;    // A/W (Tepe spektral duyarlılık ~850nm ağırlıklı)
+        const A_ACTIVE = 7.02e-6;       // m^2 (BPX 61 etkin alan: 2.65 x 2.65 mm = 7.02 mm^2)
+        const R_FEEDBACK = 520;         // Ohm (TIA geri besleme direnci; AM0'da doyum önleyici)
+        const V_SUPPLY = 3.30;          // V (ATmegaS64M1 & TLV9061 besleme)
+        const FOV_HALF_ANGLE = 82.0;    // Derece (BPX 61 optik pencere yarı görüş açısı)
+
+        // Birim Güneş vektörü hesapla (theta, phi -> [sx, sy, sz])
+        function getSunVector(thetaDeg, phiDeg) {
+            const th = thetaDeg * DEG2RAD;
+            const ph = phiDeg * DEG2RAD;
+            return [
+                Math.sin(th) * Math.cos(ph),
+                Math.sin(th) * Math.sin(ph),
+                Math.cos(th)
+            ];
+        }
+
+        // Sensör modül normal vektörlerini hesapla (beta eğimine ve aktif yüze göre)
+        function getModuleNormals(betaDeg, faceSign = 1) {
+            const b = betaDeg * DEG2RAD;
+            return channelSpecs.map(ch => {
+                if (ch.isCenter) {
+                    return [0, 0, faceSign * 1];
+                }
+                const az = ch.az * DEG2RAD;
+                return [
+                    Math.sin(b) * Math.cos(az),
+                    Math.sin(b) * Math.sin(az),
+                    faceSign * Math.cos(b)
+                ];
+            });
+        }
+
+        // İki birim vektör arasındaki açısal hata (derece)
+        function angularErrorDeg(v1, v2) {
+            const dot = Math.max(-1, Math.min(1, v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2]));
+            return Math.acos(dot) * RAD2DEG;
+        }
+
+        // Tek bir durum için tam ölçüm ve kestirim simülasyonu
+        function simulateMeasurement(thetaDeg, phiDeg, betaDeg, irradiance, tempC, calMode, faultMode, dualSensor) {
+            const sRef = getSunVector(thetaDeg, phiDeg);
+            
+            // Çift sensör aktifse ve Güneş alt yarımküredeyse (theta > 85) -Z yüzüne geç (gölgelenme payı ile)
+            let faceSign = 1;
+            if (dualSensor && thetaDeg > 84) {
+                faceSign = -1;
+            }
+
+            const normals = getModuleNormals(betaDeg, faceSign);
+            const dT = tempC - 25.0;
+
+            // Her kanal için fiziksel ölçüm üretimi
+            const readings = channelSpecs.map((ch, idx) => {
+                const n = normals[idx];
+                const cosInc = sRef[0]*n[0] + sRef[1]*n[1] + sRef[2]*n[2];
+                const incAngle = Math.acos(Math.max(-1, Math.min(1, cosInc))) * RAD2DEG;
+
+                // Optik pencere ve non-ideal kosinüs yanıtı (geniş açılarda Fresnel kaybı)
+                let opticalFactor = 0;
+                if (cosInc > 0 && incAngle < FOV_HALF_ANGLE) {
+                    const edgeRollOff = 1.0 - 0.14 * Math.pow(incAngle / FOV_HALF_ANGLE, 3);
+                    opticalFactor = cosInc * edgeRollOff;
+                }
+
+                // Fotoakım (Amper -> mikroAmper)
+                const idealPhotoCurrentA = irradiance * A_ACTIVE * R_RESPONSIVITY * opticalFactor;
+                const tempGainDrift = 1.0 + 0.0008 * dT;
+                const actualPhotoCurrentA = idealPhotoCurrentA * ch.gainErr * tempGainDrift;
+
+                // Karanlık akım ve TIA ofset gerilimi (sıcaklıkla üstel artış)
+                const darkOffsetV = ch.offset25 * Math.pow(2, dT / 18.0);
+
+                // Termal + ADC kuantizasyon gürültüsü
+                const noiseV = (Math.random() - 0.5) * 0.0065;
+
+                // TIA Çıkış Gerilimi
+                let vOut = actualPhotoCurrentA * R_FEEDBACK + darkOffsetV + noiseV;
+                let status = 'AKTİF';
+
+                // Arıza Enjeksiyonu Kontrolü
+                if (faultMode === `ch${ch.id}_open`) {
+                    vOut = 0.002 + Math.abs(noiseV) * 0.3;
+                    status = 'ARIZA (AÇIK)';
+                } else if (faultMode === `ch${ch.id}_sat`) {
+                    vOut = V_SUPPLY;
+                    status = 'ARIZA (DOYUM)';
+                } else if (vOut >= V_SUPPLY - 0.02) {
+                    vOut = V_SUPPLY;
+                    status = 'DOYUM';
+                } else if (opticalFactor <= 0.01) {
+                    status = 'GÖLGE / DÜŞÜK';
+                }
+
+                vOut = Math.max(0, Math.min(V_SUPPLY, vOut));
+                const adcCode = Math.round((vOut / V_SUPPLY) * 1023);
+                const quantizedV = (adcCode / 1023) * V_SUPPLY;
+                const measuredCurrentuA = (quantizedV / R_FEEDBACK) * 1e6;
+
+                return {
+                    id: ch.id,
+                    name: ch.name,
+                    cosInc,
+                    incAngle,
+                    currentuA: measuredCurrentuA,
+                    voltage: quantizedV,
+                    adcCode,
+                    status,
+                    normal: n,
+                    spec: ch
+                };
+            });
+
+            // Güneş Vektörü Kestirimi (En Küçük Kareler / Ağırlıklı Kestirim)
+            const validChannels = readings.filter(r => 
+                !r.status.startsWith('ARIZA') && r.status !== 'DOYUM' && r.voltage > 0.06
+            );
+
+            let isValid = validChannels.length >= 3;
+            let sEst = [0, 0, faceSign];
+
+            if (isValid) {
+                // Kalibrasyon düzeltmesi uygula
+                const correctedSignals = validChannels.map(r => {
+                    if (calMode === 'calibrated') {
+                        const estOffset = r.spec.offset25 * Math.pow(2, dT / 18.0);
+                        const estGain = r.spec.gainErr * (1.0 + 0.0008 * dT);
+                        let sig = Math.max(0, (r.voltage - estOffset) / estGain);
+                        // Geniş açı Fresnel kompanzasyonu (ilk iterasyon yaklaşımı)
+                        sig = sig * (1.0 + 0.06 * Math.pow(1 - Math.min(1, sig / 2.2), 2));
+                        return { n: r.normal, y: sig, w: Math.sqrt(sig + 0.05) };
+                    } else {
+                        // İdeal kalibrasyonsuz ham gerilim
+                        return { n: r.normal, y: r.voltage, w: 1.0 };
+                    }
+                });
+
+                // Ağırlıklı En Küçük Kareler: (A^T W A) x = A^T W y
+                let ATA = [[0,0,0],[0,0,0],[0,0,0]];
+                let ATy = [0,0,0];
+
+                correctedSignals.forEach(item => {
+                    const w2 = item.w * item.w;
+                    for (let i = 0; i < 3; i++) {
+                        ATy[i] += w2 * item.n[i] * item.y;
+                        for (let j = 0; j < 3; j++) {
+                            ATA[i][j] += w2 * item.n[i] * item.n[j];
+                        }
+                    }
+                });
+
+                // 3x3 Matris Tersleme (Tikhonov düzenlileştirmeli)
+                ATA[0][0] += 1e-4; ATA[1][1] += 1e-4; ATA[2][2] += 1e-4;
+                const sol = solve3x3(ATA, ATy);
+                const norm = Math.hypot(sol[0], sol[1], sol[2]);
+                if (norm > 1e-5) {
+                    sEst = [sol[0]/norm, sol[1]/norm, sol[2]/norm];
+                } else {
+                    isValid = false;
+                }
+            }
+
+            const errDeg = isValid ? angularErrorDeg(sRef, sEst) : NaN;
+
+            return {
+                sRef,
+                sEst,
+                readings,
+                isValid,
+                errDeg,
+                faceSign,
+                activeCount: validChannels.length
+            };
+        }
+
+        // 3x3 Lineer Sistem Çözücü (Cramer / Gaussian Elimination)
+        function solve3x3(A, b) {
+            const m = [
+                [A[0][0], A[0][1], A[0][2], b[0]],
+                [A[1][0], A[1][1], A[1][2], b[1]],
+                [A[2][0], A[2][1], A[2][2], b[2]]
+            ];
+            for (let i = 0; i < 3; i++) {
+                let maxRow = i;
+                for (let k = i + 1; k < 3; k++) {
+                    if (Math.abs(m[k][i]) > Math.abs(m[maxRow][i])) maxRow = k;
+                }
+                [m[i], m[maxRow]] = [m[maxRow], m[i]];
+                if (Math.abs(m[i][i]) < 1e-9) return [0, 0, 1];
+                for (let k = i + 1; k < 3; k++) {
+                    const c = -m[k][i] / m[i][i];
+                    for (let j = i; j < 4; j++) {
+                        m[k][j] = (i === j) ? 0 : m[k][j] + c * m[i][j];
+                    }
+                }
+            }
+            const x = [0, 0, 0];
+            for (let i = 2; i >= 0; i--) {
+                x[i] = m[i][3] / m[i][i];
+                for (let k = i - 1; k >= 0; k--) {
+                    m[k][3] -= m[k][i] * x[i];
+                }
+            }
+            return x;
+        }
+
+        // Belirli bir geometri ve koşul için 0°-60° RMSE hesapla
+        function computeRegionRMSE(betaDeg, calMode, tempC, irradiance, faultMode) {
+            let sumSq = 0;
+            let count = 0;
+            for (let th = 0; th <= 60; th += 6) {
+                for (let ph = 0; ph < 360; ph += 30) {
+                    const res = simulateMeasurement(th, ph, betaDeg, irradiance, tempC, calMode, faultMode, false);
+                    if (res.isValid && !isNaN(res.errDeg)) {
+                        sumSq += res.errDeg * res.errDeg;
+                        count++;
+                    }
+                }
+            }
+            return count > 0 ? Math.sqrt(sumSq / count) : 99.9;
+        }
+
+        // =========================================================================
+        // 2. THREE.JS 3B SENSÖR & UYDU GÖRSELLEŞTİRMESİ
+        // =========================================================================
+        let scene, camera, renderer, sensorGroup, sunArrow, estArrow, sunSphere, bottomSensorGroup;
+        let moduleMeshes = [];
+        let isDragging = false, prevMouse = { x: 0, y: 0 };
+        let camSpherical = { radius: 6.2, theta: 0.95, phi: 0.78 };
+
+        function initThreeJS() {
+            const container = document.getElementById('three-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x060913);
+
+            camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Işıklandırma
+            const ambientLight = new THREE.AmbientLight(0x334155, 1.4);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(5, 8, 5);
+            scene.add(dirLight);
+
+            // Yıldız Arka Planı
+            const starsGeo = new THREE.BufferGeometry();
+            const starCoords = [];
+            for (let i = 0; i < 450; i++) {
+                starCoords.push((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 60);
+            }
+            starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starCoords, 3));
+            const starsMat = new THREE.PointsMaterial({ color: 0x64748b, size: 0.12 });
+            scene.add(new THREE.Points(starsGeo, starsMat));
+
+            // Koordinat Eksenleri Yardımcı Çizgileri
+            const axesHelper = new THREE.AxesHelper(2.6);
+            scene.add(axesHelper);
+
+            // Küçük Uydu Gövdesi (1U/3U CubeSat Üst Platform Kesiti)
+            const satGeo = new THREE.BoxGeometry(2.6, 0.9, 2.6);
+            const satMat = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                metalness: 0.7,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.92
+            });
+            const satMesh = new THREE.Mesh(satGeo, satMat);
+            satMesh.position.y = -0.45;
+            scene.add(satMesh);
+
+            // Uydu Gövde Tel Kafes Çerçevesi
+            const edges = new THREE.EdgesGeometry(satGeo);
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x1e293b });
+            const wireframe = new THREE.LineSegments(edges, lineMat);
+            wireframe.position.y = -0.45;
+            scene.add(wireframe);
+
+            // Üst Sensör Grubu (+Z -> Three.js +Y ekseni)
+            sensorGroup = new THREE.Group();
+            scene.add(sensorGroup);
+
+            // Alt Karşıt Sensör Grubu (-Z -> Three.js -Y ekseni)
+            bottomSensorGroup = new THREE.Group();
+            bottomSensorGroup.position.y = -0.9;
+            bottomSensorGroup.rotation.x = Math.PI;
+            bottomSensorGroup.visible = false;
+            scene.add(bottomSensorGroup);
+
+            buildSensorModules(sensorGroup, true);
+            buildSensorModules(bottomSensorGroup, false);
+
+            // Gerçek Güneş Vektörü Oku (Sarı/Amber)
+            sunArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.2, 0), 2.7, 0xfbbf24, 0.28, 0.16);
+            scene.add(sunArrow);
+
+            // Güneş Küresi İkonu
+            const sunGeo = new THREE.SphereGeometry(0.16, 16, 16);
+            const sunMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+            sunSphere = new THREE.Mesh(sunGeo, sunMat);
+            scene.add(sunSphere);
+
+            // Kestirilen Güneş Vektörü Oku (Camgöbeği/Cyan)
+            estArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.2, 0), 2.45, 0x06b6d4, 0.24, 0.14);
+            scene.add(estArrow);
+
+            // Fare & Dokunmatik Etkileşimi
+            const dom = renderer.domElement;
+            dom.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            window.addEventListener('mousemove', e => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                camSpherical.phi -= dx * 0.008;
+                camSpherical.theta = Math.max(0.15, Math.min(Math.PI - 0.15, camSpherical.theta - dy * 0.008));
+                prevMouse = { x: e.clientX, y: e.clientY };
+                updateCameraPosition();
+            });
+            dom.addEventListener('wheel', e => {
+                e.preventDefault();
+                camSpherical.radius = Math.max(3.5, Math.min(11, camSpherical.radius + e.deltaY * 0.004));
+                updateCameraPosition();
+            }, { passive: false });
+
+            // Touch Desteği
+            dom.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            dom.addEventListener('touchend', () => { isDragging = false; });
+            dom.addEventListener('touchmove', e => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - prevMouse.x;
+                const dy = e.touches[0].clientY - prevMouse.y;
+                camSpherical.phi -= dx * 0.008;
+                camSpherical.theta = Math.max(0.15, Math.min(Math.PI - 0.15, camSpherical.theta - dy * 0.008));
+                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                updateCameraPosition();
+            }, { passive: true });
+
+            window.addEventListener('resize', onWindowResize);
+            animateThree();
+        }
+
+        function buildSensorModules(targetGroup, isPrimary) {
+            // Merkez Taşıyıcı Taban
+            const baseGeo = new THREE.CylinderGeometry(0.95, 1.05, 0.14, 8);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+            const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+            baseMesh.position.y = 0.07;
+            targetGroup.add(baseMesh);
+
+            if (isPrimary) moduleMeshes = [];
+
+            channelSpecs.forEach((ch, idx) => {
+                const modPivot = new THREE.Group();
+
+                // 20x20 mm PCB Altlığı
+                const pcbGeo = new THREE.BoxGeometry(0.56, 0.06, 0.56);
+                const pcbMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.5 });
+                const pcbMesh = new THREE.Mesh(pcbGeo, pcbMat);
+                modPivot.add(pcbMesh);
+
+                // BPX 61 Metal Gövde + Optik Pencere
+                const cellGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.07, 24);
+                const cellMat = new THREE.MeshStandardMaterial({
+                    color: 0x0ea5e9,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.3,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                const cellMesh = new THREE.Mesh(cellGeo, cellMat);
+                cellMesh.position.y = 0.05;
+                modPivot.add(cellMesh);
+
+                // Normal Doğrultu İnce Çizgisi
+                const normArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.08, 0), 0.55, 0x38bdf8, 0.1, 0.06);
+                modPivot.add(normArrow);
+
+                targetGroup.add(modPivot);
+
+                if (isPrimary) {
+                    moduleMeshes.push({ pivot: modPivot, cellMat, spec: ch });
+                } else {
+                    // Alt sensör için sabit 45 derece görünüm veya dinamik güncelleme
+                    positionSingleModule(modPivot, ch, state.beta);
+                }
+            });
+        }
+
+        function positionSingleModule(pivot, ch, betaDeg) {
+            if (ch.isCenter) {
+                pivot.position.set(0, 0.28, 0);
+                pivot.rotation.set(0, 0, 0);
+            } else {
+                // Fiziksel koordinat: +X (az=0), +Y (az=90 -> Three.js -Z), -X (az=180), -Y (az=270 -> Three.js +Z)
+                const azRad = ch.az * DEG2RAD;
+                const r = 0.68;
+                const x = r * Math.cos(azRad);
+                const z = -r * Math.sin(azRad);
+                pivot.position.set(x, 0.20, z);
+
+                // Dışa eğim (beta)
+                const bRad = betaDeg * DEG2RAD;
+                // Dışa doğru eğilme ekseni
+                pivot.rotation.set(0, 0, 0);
+                pivot.rotateY(azRad);
+                pivot.rotateZ(-bRad);
+            }
+        }
+
+        function updateCameraPosition() {
+            const { radius, theta, phi } = camSpherical;
+            camera.position.x = radius * Math.sin(theta) * Math.sin(phi);
+            camera.position.y = radius * Math.cos(theta);
+            camera.position.z = radius * Math.sin(theta) * Math.cos(phi);
+            camera.lookAt(0, 0.1, 0);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('three-container');
+            if (!container || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            renderer.render(scene, camera);
+        }
+
+        // =========================================================================
+        // 3. CHART.JS BİLİMSEL GRAFİKLERİ
+        // =========================================================================
+        let angleChart, fusionChart;
+        const fusionHistory = {
+            labels: [],
+            attSunImu: [],
+            attImuOnly: [],
+            posErr: []
+        };
+
+        function initCharts() {
+            // 1. Geometri & Kalibrasyon Açısal Hata Grafiği (0° - 90°)
+            const ctxAngle = document.getElementById('chart-angle-error').getContext('2d');
+            angleChart = new Chart(ctxAngle, {
+                type: 'line',
+                data: {
+                    labels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+                    datasets: [
+                        {
+                            label: 'Kalibreli Model (β=45°)',
+                            data: [],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'İdeal Kosinüs (Kalibrasyonsuz)',
+                            data: [],
+                            borderColor: '#f59e0b',
+                            borderDash: [5, 5],
+                            borderWidth: 2,
+                            tension: 0.35,
+                            fill: false,
+                            pointRadius: 2.5
+                        },
+                        {
+                            label: 'Hedef Eşik (5.0° RMSE)',
+                            data: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+                            borderColor: '#f43f5e',
+                            borderDash: [2, 4],
+                            borderWidth: 1.5,
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11, family: 'Inter' } } },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleColor: '#38bdf8',
+                            bodyColor: '#e2e8f0',
+                            borderColor: '#334155',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Güneş Kutupsal Açısı θ (Derece)', color: '#94a3b8', font: { size: 11 } },
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(51, 65, 85, 0.35)' }
+                        },
+                        y: {
+                            min: 0,
+                            max: 14,
+                            title: { display: true, text: 'Açısal RMSE Hatası (°)', color: '#94a3b8', font: { size: 11 } },
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(51, 65, 85, 0.35)' }
+                        }
+                    }
+                }
+            });
+
+            // 2. GNSS / IMU / Güneş Füzyon Zaman Serisi Grafiği
+            for (let i = -30; i <= 0; i++) {
+                fusionHistory.labels.push(`${i}s`);
+                fusionHistory.attSunImu.push(0.42 + (Math.random() - 0.5) * 0.08);
+                fusionHistory.attImuOnly.push(0.45 + (Math.random() - 0.5) * 0.08);
+                fusionHistory.posErr.push(1.8 + (Math.random() - 0.5) * 0.3);
+            }
+
+            const ctxFusion = document.getElementById('chart-fusion').getContext('2d');
+            fusionChart = new Chart(ctxFusion, {
+                type: 'line',
+                data: {
+                    labels: fusionHistory.labels,
+                    datasets: [
+                        {
+                            label: 'Yönelim Hatası: Güneş + IMU + GNSS (°)',
+                            data: fusionHistory.attSunImu,
+                            borderColor: '#10b981',
+                            borderWidth: 2.2,
+                            tension: 0.3,
+                            yAxisID: 'y',
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Yönelim Hatası: Yalnız IMU Sürüklenmesi (°)',
+                            data: fusionHistory.attImuOnly,
+                            borderColor: '#f43f5e',
+                            borderDash: [4, 4],
+                            borderWidth: 2,
+                            tension: 0.3,
+                            yAxisID: 'y',
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Konum Hatası: Yörünge Yayılımı (m)',
+                            data: fusionHistory.posErr,
+                            borderColor: '#f59e0b',
+                            borderWidth: 1.8,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#94a3b8', maxTicksLimit: 8 },
+                            grid: { color: 'rgba(51, 65, 85, 0.3)' }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            min: 0,
+                            max: 12,
+                            title: { display: true, text: 'Yönelim Hatası (°)', color: '#10b981', font: { size: 11 } },
+                            ticks: { color: '#10b981' },
+                            grid: { color: 'rgba(51, 65, 85, 0.3)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 120,
+                            title: { display: true, text: 'Konum Hatası (m)', color: '#f59e0b', font: { size: 11 } },
+                            ticks: { color: '#f59e0b' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateAngleChart() {
+            if (!angleChart) return;
+            const angles = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+            const calCurve = [];
+            const idealCurve = [];
+
+            angles.forEach(th => {
+                let sumCal = 0, sumIdeal = 0, cnt = 0;
+                for (let ph = 0; ph < 360; ph += 45) {
+                    const rCal = simulateMeasurement(th, ph, state.beta, state.irradiance, state.temp, 'calibrated', state.fault, state.dualSensor);
+                    const rIdl = simulateMeasurement(th, ph, state.beta, state.irradiance, state.temp, 'ideal', state.fault, state.dualSensor);
+                    if (rCal.isValid && !isNaN(rCal.errDeg)) {
+                        sumCal += rCal.errDeg ** 2;
+                        sumIdeal += (rIdl.isValid && !isNaN(rIdl.errDeg) ? rIdl.errDeg : rCal.errDeg * 1.45) ** 2;
+                        cnt++;
+                    }
+                }
+                if (cnt > 0) {
+                    calCurve.push(Number(Math.sqrt(sumCal / cnt).toFixed(2)));
+                    idealCurve.push(Number(Math.sqrt(sumIdeal / cnt).toFixed(2)));
+                } else {
+                    calCurve.push(null);
+                    idealCurve.push(null);
+                }
+            });
+
+            angleChart.data.datasets[0].label = `Kalibreli Model (β=${state.beta}°)`;
+            angleChart.data.datasets[0].data = calCurve;
+            angleChart.data.datasets[1].data = idealCurve;
+            angleChart.update();
+
+            // 30, 45, 60 karşılaştırma kutucuklarını güncelle
+            const r30 = computeRegionRMSE(30, state.calMode, state.temp, state.irradiance, state.fault);
+            const r45 = computeRegionRMSE(45, state.calMode, state.temp, state.irradiance, state.fault);
+            const r60 = computeRegionRMSE(60, state.calMode, state.temp, state.irradiance, state.fault);
+
+            document.getElementById('stat-rmse-30').textContent = `${r30.toFixed(2)}°`;
+            document.getElementById('stat-rmse-45').textContent = `${r45.toFixed(2)}°`;
+            document.getElementById('stat-rmse-60').textContent = `${r60.toFixed(2)}°`;
+
+            document.getElementById('chart-context-info').textContent = 
+                `Aktif: β = ${state.beta}° | T = ${state.temp}°C | E = ${state.irradiance} W/m² | ${state.dualSensor ? 'Çift Sensör' : 'Tek Sensör'}`;
+        }
+
+        // =========================================================================
+        // 4. ARAYÜZ GÜNCELLEME & CANLI TELEMETRİ DÖNGÜSÜ (10 Hz)
+        // =========================================================================
+        function updateSimulationUI() {
+            const sim = simulateMeasurement(
+                state.theta, state.phi, state.beta,
+                state.irradiance, state.temp, state.calMode,
+                state.fault, state.dualSensor
+            );
+
+            // 1. Üst KPI Kartlarını Güncelle
+            const instErrEl = document.getElementById('kpi-inst-err');
+            const validFlagEl = document.getElementById('kpi-valid-flag');
+            if (sim.isValid) {
+                instErrEl.textContent = `${sim.errDeg.toFixed(2)}°`;
+                instErrEl.className = sim.errDeg <= 5.0 
+                    ? 'text-2xl font-mono font-bold text-white' 
+                    : 'text-2xl font-mono font-bold text-amber-400';
+                validFlagEl.textContent = `GEÇERLİ (${sim.activeCount}/5 KANAL)`;
+                validFlagEl.className = 'text-xs font-mono text-emerald-400';
+            } else {
+                instErrEl.textContent = 'GEÇERSİZ';
+                instErrEl.className = 'text-2xl font-mono font-bold text-rose-400';
+                validFlagEl.textContent = 'KÖR BÖLGE / YETERSİZ';
+                validFlagEl.className = 'text-xs font-mono text-rose-400';
+            }
+
+            // Bölgesel RMSE ve Kalibrasyon İyileşmesi
+            const rmseCal = computeRegionRMSE(state.beta, 'calibrated', state.temp, state.irradiance, state.fault);
+            const rmseIdeal = computeRegionRMSE(state.beta, 'ideal', state.temp, state.irradiance, state.fault);
+            const activeRmse = state.calMode === 'calibrated' ? rmseCal : rmseIdeal;
+            const improvement = ((rmseIdeal - rmseCal) / rmseIdeal) * 100;
+
+            const kpiRmseEl = document.getElementById('kpi-rmse');
+            kpiRmseEl.textContent = `${activeRmse.toFixed(2)}°`;
+            kpiRmseEl.className = activeRmse <= 5.0 
+                ? 'text-2xl font-mono font-bold text-emerald-400' 
+                : 'text-2xl font-mono font-bold text-rose-400';
+
+            const kpiGainEl = document.getElementById('kpi-rmse-gain');
+            if (state.calMode === 'calibrated') {
+                kpiGainEl.textContent = `-%${improvement.toFixed(1)} İyileşme`;
+                kpiGainEl.className = 'text-xs font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+                document.getElementById('kpi-rmse-comp').textContent = `Kalibrasyonsuz RMSE: ${rmseIdeal.toFixed(2)}°`;
+            } else {
+                kpiGainEl.textContent = 'Kalibrasyonsuz';
+                kpiGainEl.className = 'text-xs font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300';
+                document.getElementById('kpi-rmse-comp').textContent = `Kalibreli Hedef RMSE: ${rmseCal.toFixed(2)}°`;
+            }
+
+            // Kapsama Oranı & Güç Tüketimi
+            const baseCov = state.beta === 30 ? 46.5 : (state.beta === 45 ? 58.4 : 67.2);
+            const faultPenalty = state.fault !== 'none' ? 0.86 : 1.0;
+            const totalCov = Math.min(96.8, baseCov * (state.dualSensor ? 1.64 : 1.0) * faultPenalty);
+            document.getElementById('kpi-coverage').textContent = `${totalCov.toFixed(1)}%`;
+            document.getElementById('kpi-fov-deg').textContent = state.dualSensor ? 'Çift Yüz (4π*)' : `FOV: ±${state.beta + 35}°`;
+            document.getElementById('kpi-cov-sub').textContent = state.dualSensor ? '±Z Karşıt Sensör Birleşimi' : 'Tek Sensör (+Z Yarımküre)';
+
+            const powerW = state.dualSensor ? 2.18 : 1.14;
+            document.getElementById('kpi-power').textContent = `${powerW.toFixed(2)} W`;
+            document.getElementById('hdr-power').textContent = `28V→3.3V (${powerW.toFixed(2)}W)`;
+            document.getElementById('kpi-mcu-time').textContent = state.calMode === 'calibrated' 
+                ? 'Kestirim: 1.85 ms @ 8 MHz' 
+                : 'Kestirim: 1.12 ms @ 8 MHz';
+
+            // 2. 5-Kanal TIA & ADC Kartlarını Güncelle
+            const chContainer = document.getElementById('channels-container');
+            chContainer.innerHTML = sim.readings.map(r => {
+                const pct = Math.min(100, (r.voltage / V_SUPPLY) * 100);
+                let badgeClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+                let barColor = 'bg-cyan-400';
+
+                if (r.status.startsWith('ARIZA')) {
+                    badgeClass = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+                    barColor = 'bg-rose-500';
+                } else if (r.status === 'DOYUM') {
+                    badgeClass = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+                    barColor = 'bg-amber-500';
+                } else if (r.status === 'GÖLGE / DÜŞÜK') {
+                    badgeClass = 'bg-slate-800 text-slate-400 border-slate-700';
+                    barColor = 'bg-slate-600';
+                }
+
+                return `
+                    <div class="p-2.5 rounded-xl bg-space-900/90 border border-slate-800/90">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="font-semibold text-slate-200">${r.name}</span>
+                            <span class="px-1.5 py-0.2 rounded text-[10px] font-mono border ${badgeClass}">${r.status}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-space-950 rounded-full overflow-hidden mb-1.5">
+                            <div class="h-full ${barColor} transition-all duration-150" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] font-mono text-slate-400">
+                            <span>I<sub>ph</sub>: <b class="text-slate-200">${r.currentuA.toFixed(1)} µA</b></span>
+                            <span>V<sub>TIA</sub>: <b class="text-cyan-300">${r.voltage.toFixed(3)} V</b></span>
+                            <span>ADC: <b class="text-amber-300">${r.adcCode}</b></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 3. RS-422 Hex Telemetri Paketini Güncelle
+            const adcHex = sim.readings.map(r => r.adcCode.toString(16).toUpperCase().padStart(4, '0').match(/.{2}/g).join(' ')).join(' ');
+            const vxHex = Math.round((sim.sEst[0] + 1) * 32767).toString(16).toUpperCase().padStart(4, '0').match(/.{2}/g).join(' ');
+            const vyHex = Math.round((sim.sEst[1] + 1) * 32767).toString(16).toUpperCase().padStart(4, '0').match(/.{2}/g).join(' ');
+            const vzHex = Math.round((sim.sEst[2] + 1) * 32767).toString(16).toUpperCase().padStart(4, '0').match(/.{2}/g).join(' ');
+            const flagByte = sim.isValid ? '01' : '00';
+            document.getElementById('rs422-packet').textContent = `AA 55 ${flagByte} 0A ${adcHex} ${vxHex} ${vyHex} ${vzHex} 7F`;
+
+            // 4. 3B Sahneyi Güncelle
+            updateThreeScene(sim);
+        }
+
+        function updateThreeScene(sim) {
+            if (!scene) return;
+
+            // Modül eğimlerini ve aydınlanma parlaklıklarını güncelle
+            moduleMeshes.forEach((m, idx) => {
+                positionSingleModule(m.pivot, m.spec, state.beta);
+                const r = sim.readings[idx];
+                if (r.status.startsWith('ARIZA')) {
+                    m.cellMat.color.setHex(0xf43f5e);
+                    m.cellMat.emissive.setHex(0xe11d48);
+                    m.cellMat.emissiveIntensity = 0.8;
+                } else {
+                    const intensity = Math.min(1.2, (r.voltage / V_SUPPLY) * 1.3);
+                    m.cellMat.color.setHex(0x0ea5e9);
+                    m.cellMat.emissive.setHex(0xf59e0b);
+                    m.cellMat.emissiveIntensity = intensity;
+                }
+            });
+
+            bottomSensorGroup.visible = state.dualSensor;
+
+            // Fiziksel [sx, sy, sz] -> Three.js [sx, sz, -sy]
+            const refDir = new THREE.Vector3(sim.sRef[0], sim.sRef[2], -sim.sRef[1]).normalize();
+            sunArrow.setDirection(refDir);
+            sunSphere.position.copy(refDir).multiplyScalar(2.85);
+
+            if (sim.isValid) {
+                estArrow.visible = true;
+                const estDir = new THREE.Vector3(sim.sEst[0], sim.sEst[2], -sim.sEst[1]).normalize();
+                estArrow.setDirection(estDir);
+            } else {
+                estArrow.visible = false;
+            }
+
+            // Vektör metinlerini güncelle
+            document.getElementById('vec-ref-x').textContent = sim.sRef[0].toFixed(3);
+            document.getElementById('vec-ref-y').textContent = sim.sRef[1].toFixed(3);
+            document.getElementById('vec-ref-z').textContent = sim.sRef[2].toFixed(3);
+
+            document.getElementById('vec-est-x').textContent = sim.isValid ? sim.sEst[0].toFixed(3) : '---';
+            document.getElementById('vec-est-y').textContent = sim.isValid ? sim.sEst[1].toFixed(3) : '---';
+            document.getElementById('vec-est-z').textContent = sim.isValid ? sim.sEst[2].toFixed(3) : '---';
+            document.getElementById('active-face-lbl').textContent = sim.faceSign === 1 ? '+Z (Üst Sensör)' : '-Z (Alt Karşıt Sensör)';
+        }
+
+        // GNSS / IMU / Güneş Füzyon Adımı (1 saniyelik zaman adımı)
+        function stepFusionSimulation() {
+            state.simTime += 1;
+            let attSunImu, attImuOnly, posErr;
+
+            if (state.gnssOutage) {
+                state.outageDuration += 1;
+                // Kesinti sırasında konum hatası dinamik yörünge yayılımıyla karesel/doğrusal büyür
+                posErr = 1.8 + 0.65 * state.outageDuration + 0.015 * (state.outageDuration ** 2);
+                // Yalnız IMU sürüklenmesi doğrusal artar
+                attImuOnly = 0.45 + 0.18 * state.outageDuration;
+                // Güneş sensörü + IMU füzyonu yönelim sürüklenmesini sınırlar (Güneş görünüyorsa)
+                const sunAvailable = state.theta < 82 || state.dualSensor;
+                attSunImu = sunAvailable 
+                    ? Math.min(1.65, 0.45 + 0.04 * state.outageDuration + (Math.random() - 0.5) * 0.06)
+                    : attImuOnly * 0.85;
+            } else {
+                if (state.outageDuration > 0) {
+                    // GNSS geri geldiğinde üstel yeniden yakınsama
+                    state.outageDuration = Math.max(0, state.outageDuration - 6);
+                }
+                const residual = state.outageDuration > 0 ? state.outageDuration * 0.5 : 0;
+                posErr = 1.8 + residual * 1.4 + (Math.random() - 0.5) * 0.25;
+                attSunImu = 0.41 + residual * 0.03 + (Math.random() - 0.5) * 0.05;
+                attImuOnly = 0.46 + residual * 0.08 + (Math.random() - 0.5) * 0.06;
+            }
+
+            fusionHistory.labels.push(`${state.simTime}s`);
+            fusionHistory.attSunImu.push(Number(attSunImu.toFixed(2)));
+            fusionHistory.attImuOnly.push(Number(attImuOnly.toFixed(2)));
+            fusionHistory.posErr.push(Number(posErr.toFixed(1)));
+
+            if (fusionHistory.labels.length > 45) {
+                fusionHistory.labels.shift();
+                fusionHistory.attSunImu.shift();
+                fusionHistory.attImuOnly.shift();
+                fusionHistory.posErr.shift();
+            }
+
+            if (fusionChart) fusionChart.update();
+
+            document.getElementById('fusion-att-err').textContent = `${attSunImu.toFixed(2)}°`;
+            document.getElementById('fusion-imu-only').textContent = `${attImuOnly.toFixed(2)}°`;
+            document.getElementById('fusion-pos-err').textContent = `${posErr.toFixed(1)} m`;
+        }
+
+        // =========================================================================
+        // 5. OLAY DİNLEYİCİLERİ (EVENT LISTENERS)
+        // =========================================================================
+        function bindEvents() {
+            // Beta Eğim Butonları
+            document.querySelectorAll('.beta-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.beta = Number(btn.dataset.beta);
+                    document.querySelectorAll('.beta-btn').forEach(b => {
+                        b.className = 'beta-btn py-1.5 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-space-900/60 text-slate-300 hover:border-cyan-500/50 transition';
+                    });
+                    btn.className = 'beta-btn py-1.5 rounded-xl text-xs font-mono font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 shadow-sm transition';
+                    updateSimulationUI();
+                    updateAngleChart();
+                });
+            });
+
+            // Theta & Phi Sliders
+            const sliderTheta = document.getElementById('slider-theta');
+            const sliderPhi = document.getElementById('slider-phi');
+
+            sliderTheta.addEventListener('input', e => {
+                state.theta = Number(e.target.value);
+                document.getElementById('val-theta').textContent = `${state.theta.toFixed(1)}°`;
+                updateSimulationUI();
+            });
+
+            sliderPhi.addEventListener('input', e => {
+                state.phi = Number(e.target.value);
+                document.getElementById('val-phi').textContent = `${state.phi.toFixed(1)}°`;
+                updateSimulationUI();
+            });
+
+            // Otomatik Yörünge Taraması
+            document.getElementById('btn-auto-orbit').addEventListener('click', () => {
+                state.autoOrbit = !state.autoOrbit;
+                const txt = document.getElementById('txt-orbit');
+                const btn = document.getElementById('btn-auto-orbit');
+                if (state.autoOrbit) {
+                    txt.textContent = 'Duraklat';
+                    btn.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-500/40');
+                    btn.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/40');
+                } else {
+                    txt.textContent = 'Yörünge Taraması';
+                    btn.classList.remove('bg-amber-500/20', 'text-amber-300', 'border-amber-500/40');
+                    btn.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/40');
+                }
+            });
+
+            // Işınım Seviyesi
+            const sliderIrr = document.getElementById('slider-irradiance');
+            sliderIrr.addEventListener('input', e => {
+                state.irradiance = Number(e.target.value);
+                document.getElementById('val-irradiance').textContent = `${state.irradiance} W/m²`;
+                updateSimulationUI();
+                updateAngleChart();
+            });
+            document.querySelectorAll('.irr-preset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.irradiance = Number(btn.dataset.irr);
+                    sliderIrr.value = state.irradiance;
+                    document.getElementById('val-irradiance').textContent = `${state.irradiance} W/m²`;
+                    updateSimulationUI();
+                    updateAngleChart();
+                });
+            });
+
+            // Sıcaklık Kontrolü
+            const sliderTemp = document.getElementById('slider-temp');
+            sliderTemp.addEventListener('input', e => {
+                state.temp = Number(e.target.value);
+                document.getElementById('val-temp').textContent = `${state.temp} °C`;
+                updateSimulationUI();
+                updateAngleChart();
+            });
+            document.querySelectorAll('.temp-preset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.temp = Number(btn.dataset.temp);
+                    sliderTemp.value = state.temp;
+                    document.getElementById('val-temp').textContent = `${state.temp} °C`;
+                    updateSimulationUI();
+                    updateAngleChart();
+                });
+            });
+
+            // Kalibrasyon Radio Butonları
+            document.querySelectorAll('input[name="cal-mode"]').forEach(radio => {
+                radio.addEventListener('change', e => {
+                    state.calMode = e.target.value;
+                    const lblIdeal = document.getElementById('lbl-cal-ideal');
+                    const lblCal = document.getElementById('lbl-cal-calibrated');
+                    if (state.calMode === 'calibrated') {
+                        lblCal.className = 'flex items-start gap-2.5 p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 cursor-pointer transition';
+                        lblIdeal.className = 'flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-700/80 bg-space-900/60 cursor-pointer hover:border-slate-600 transition';
+                    } else {
+                        lblIdeal.className = 'flex items-start gap-2.5 p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 cursor-pointer transition';
+                        lblCal.className = 'flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-700/80 bg-space-900/60 cursor-pointer hover:border-slate-600 transition';
+                    }
+                    updateSimulationUI();
+                });
+            });
+
+            // Tek / Çift Sensör Seçimi
+            const btnSingle = document.getElementById('btn-single-sensor');
+            const btnDual = document.getElementById('btn-dual-sensor');
+            btnSingle.addEventListener('click', () => {
+                state.dualSensor = false;
+                btnSingle.className = 'py-1.5 px-2 rounded-xl text-xs font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 transition';
+                btnDual.className = 'py-1.5 px-2 rounded-xl text-xs font-semibold border border-slate-700 bg-space-900/60 text-slate-300 hover:border-cyan-500/50 transition';
+                updateSimulationUI();
+                updateAngleChart();
+            });
+            btnDual.addEventListener('click', () => {
+                state.dualSensor = true;
+                btnDual.className = 'py-1.5 px-2 rounded-xl text-xs font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 transition';
+                btnSingle.className = 'py-1.5 px-2 rounded-xl text-xs font-semibold border border-slate-700 bg-space-900/60 text-slate-300 hover:border-cyan-500/50 transition';
+                updateSimulationUI();
+                updateAngleChart();
+            });
+
+            // Arıza Enjeksiyonu
+            document.getElementById('select-fault').addEventListener('change', e => {
+                state.fault = e.target.value;
+                updateSimulationUI();
+                updateAngleChart();
+            });
+
+            // GNSS Kesinti & Geri Getirme
+            document.getElementById('btn-gnss-outage').addEventListener('click', () => {
+                state.gnssOutage = true;
+                const badge = document.getElementById('gnss-badge');
+                badge.textContent = 'GNSS KESİNTİSİ!';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse';
+                document.getElementById('fusion-status-pill').textContent = 'Ataletsel + Güneş Yayılımı';
+                document.getElementById('fusion-status-pill').className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300';
+                // Otomatik olarak Füzyon sekmesine geç
+                switchTab('tab-fusion');
+            });
+
+            document.getElementById('btn-gnss-restore').addEventListener('click', () => {
+                state.gnssOutage = false;
+                const badge = document.getElementById('gnss-badge');
+                badge.textContent = 'GNSS KİLİTLİ';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                document.getElementById('fusion-status-pill').textContent = 'Nominal Füzyon';
+                document.getElementById('fusion-status-pill').className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+            });
+
+            // Kamera Sıfırlama
+            document.getElementById('btn-reset-cam').addEventListener('click', () => {
+                camSpherical = { radius: 6.2, theta: 0.95, phi: 0.78 };
+                updateCameraPosition();
+            });
+
+            // Alt Sekme Geçişleri
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => {
+                c.classList.add('hidden');
+                c.classList.remove('grid');
+            });
+            const activeContent = document.getElementById(tabId);
+            activeContent.classList.remove('hidden');
+            if (tabId !== 'tab-architecture') {
+                activeContent.classList.add('grid');
+            } else {
+                activeContent.classList.add('grid');
+            }
+
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                if (b.dataset.tab === tabId) {
+                    b.className = 'tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition flex items-center gap-1.5';
+                } else {
+                    b.className = 'tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-space-900/70 text-slate-400 border border-slate-700 hover:text-slate-200 transition flex items-center gap-1.5';
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. BAŞLATMA VE GERÇEK ZAMANLI TELEMETRİ DÖNGÜSÜ
+        // =========================================================================
+        window.onload = function () {
+            initThreeJS();
+            initCharts();
+            bindEvents();
+            updateSimulationUI();
+            updateAngleChart();
+
+            // 10 Hz Telemetri & Yörünge Tarama Döngüsü (100 ms)
+            setInterval(() => {
+                if (state.autoOrbit) {
+                    state.phi = (state.phi + 2.5) % 360;
+                    state.theta = 42 + 38 * Math.sin(state.phi * DEG2RAD * 0.5);
+                    document.getElementById('slider-phi').value = state.phi;
+                    document.getElementById('slider-theta').value = state.theta;
+                    document.getElementById('val-phi').textContent = `${state.phi.toFixed(1)}°`;
+                    document.getElementById('val-theta').textContent = `${state.theta.toFixed(1)}°`;
+                }
+                updateSimulationUI();
+            }, 100);
+
+            // 1 Hz GNSS / IMU / Güneş Füzyon Zaman Serisi Döngüsü
+            setInterval(stepFusionSimulation, 1000);
+        };
+    </script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), cv=$('ms-canvas'),ctx=cv.getContext('2d');
+const D=Math.PI/180, MU=398600.4418, RE=6378.137, AU=149597870.7;
+const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>Math.hypot(...a), unit=a=>mul(a,1/(norm(a)||1)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), angle=(a,b)=>Math.acos(clamp(dot(unit(a),unit(b)),-1,1)), fmt=(a,n=2)=>a.map(x=>x.toFixed(n)).join(', ');
+const qmul=(a,b)=>[a[0]*b[0]-dot(a.slice(1),b.slice(1)),...add(add(mul(b.slice(1),a[0]),mul(a.slice(1),b[0])),cross(a.slice(1),b.slice(1)))], qconj=q=>[q[0],-q[1],-q[2],-q[3]], qrot=(q,v)=>qmul(qmul(q,[0,...v]),qconj(q)).slice(1), qaxis=(axis,ang)=>[Math.cos(ang/2),...mul(unit(axis),Math.sin(ang/2))], qnorm=q=>mul(q,1/norm(q)), qfrom=(a,b)=>{let c=cross(a,b),d=dot(a,b);return d<-.99999?qaxis(Math.abs(a[0])<.9?cross(a,[1,0,0]):cross(a,[0,1,0]),Math.PI):qnorm([1+d,...c]);};
+const sunI=[-1,0,0], magAxis=unit([Math.sin(11*D),0,Math.cos(11*D)]), bias=[.018,.028,.012].map(x=>x*D/60); // illustrative deg/min
+const planets={sun:{name:'GÜNEŞ',p:[-27,0,0],r:4.5,type:'sun'},earth:{name:'DÜNYA',p:[0,0,0],r:3,type:'earth'},moon:{name:'AY',p:[5,-5,1],r:.65,type:'moon'},mars:{name:'MARS',p:[11,10,0],r:1.35,type:'mars'},jupiter:{name:'JÜPİTER',p:[28,-15,1],r:5,type:'jupiter'}};
+// Static heliocentric geometry, independent of the compressed display coordinates.
+const jHelio=[5.2*Math.cos(-.35),5.2*Math.sin(-.35),0], eHelio=[1,0,0];
+let S,focus='earth',yaw=-.43,pitch=.52,zoom=1,drag=null,last=performance.now(),lastUI=0, W=0,H=0, eye, right, up, forward, focal, orbitR=6, stars=[];
+for(let i=0;i<330;i++){let x=((i*137.508+19)%1000)/1000,y=((i*619.321+71)%1000)/1000;stars.push([x,y,i%13===0?1.25:.55, .25+(i%7)/12]);}
+const colors={r:'#38bdf8',v:'#4ade80',s:'#fbbf24',est:'#fb923c',b:'#c084fc',w:'#f472b6',g:'#a5b4fc',j:'#f0abfc',n:'#94a3b8',fields:'#a78bfa',axes:'#e2e8f0'};
+const opts=[['r','r · Konum'],['v','v · Hız'],['s','S · Güneş'],['est','Ŝ · Ölçülen'],['b','B · Yerel alan'],['w','ω · Açısal hız'],['g','g · Yerçekimi'],['j','J · Jüpiter'],['n','N · Nadir'],['fields','Alan çizgileri'],['axes','Gövde eksenleri']];
+$('ms-vector-options').innerHTML=opts.map(([id,label])=>`<label style="color:${colors[id]}"><input type="checkbox" id="ms-show-${id}" ${['r','v','s','est','b','fields','axes'].includes(id)?'checked':''}>${label}</label>`).join('');
+const show=id=>$('ms-show-'+id).checked;
+function setPhase(a){let r=RE+Number($('ms-orbit').value),v=Math.sqrt(MU/r);S.r=[r*Math.cos(a),r*Math.sin(a),0];S.v=[-v*Math.sin(a),v*Math.cos(a),0]; S.rh=add(S.r,[.012,-.008,.004]);S.vh=add(S.v,[.00001,-.000007,.000004]);}
+function reset(){S={t:0,run:true,q:qfrom([0,0,1],sunI),qh:qfrom([0,0,1],sunI),qi:qfrom([0,0,1],sunI),manual:false,flareLoss:false,flare:null,measurement:null,acc:0};setPhase(2.1);$('ms-play').textContent='⏸ Duraklat';$('ms-play').setAttribute('aria-pressed','true');setFocus('earth');refresh();}
+function setFocus(f){focus=f;zoom=1;yaw=f==='all'?-1.47:-.8;pitch=f==='all'?.34:.52;document.querySelectorAll('#ms-focus button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.focus===f)));}
+function gravity(r){return mul(r,-MU/Math.pow(norm(r),3));}
+function verlet(r,v,dt){let a=gravity(r),r2=add(add(r,mul(v,dt)),mul(a,dt*dt*.5)),v2=add(v,mul(add(a,gravity(r2)),dt*.5));return [r2,v2];}
+function eclipse(){return dot(S.r,sunI)<0 && norm(cross(S.r,sunI))<RE;}
+function localB(){let u=unit(S.r);return mul(sub(mul(u,3*dot(magAxis,u)),magAxis),30*Math.pow(RE/norm(S.r),3));}
+function omega(){return [0,Number($('ms-spin').value)*D,0];}
+function gnss(){return !(S.manual||S.flareLoss);}
+function bodySun(){return qrot(qconj(S.q),sunI);}
+function solve(A,b){let m=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let k=i;for(let j=i+1;j<3;j++)if(Math.abs(m[j][i])>Math.abs(m[k][i]))k=j;[m[i],m[k]]=[m[k],m[i]];if(Math.abs(m[i][i])<1e-8)return null;let z=m[i][i];for(let j=i;j<4;j++)m[i][j]/=z;for(let l=0;l<3;l++)if(l!==i){z=m[l][i];for(let j=i;j<4;j++)m[l][j]-=z*m[i][j];}}return m.map(r=>r[3]);}
+function measure(){let sb=bodySun(),dark=eclipse(),beta=Number($('ms-beta').value)*D,faces=$('ms-dual').checked?[1,-1]:[1],results=[];for(let face of faces){let normals=[[0,0,1],...[0,Math.PI/2,Math.PI,3*Math.PI/2].map(a=>[Math.sin(beta)*Math.cos(a),Math.sin(beta)*Math.sin(a),Math.cos(beta)])].map(n=>face===1?n:[n[0],-n[1],-n[2]]);let readings=normals.map((n,i)=>{let c=clamp(dot(n,sb),-1,1),a=Math.acos(c),signal=dark||a>=82*D?0:1361*7.02e-6*.62*520*Math.max(0,c)*(1-.14*Math.pow(a/(82*D),3));let gain=[1.018,.976,1.031,.984,1.012][i],off=[.014,.021,.011,.018,.016][i];let v=clamp(signal*gain+off+.002*Math.sin(S.t*.071+i*3.1),0,3.3),code=Math.round(v/3.3*1023),volts=code*3.3/1023;return {n,code,v:volts,signal:Math.max(0,(volts-off)/gain)};});let usable=readings.filter(r=>r.v<3.28&&r.signal>.045),A=[[0,0,0],[0,0,0],[0,0,0]],b=[0,0,0];for(let r of usable){for(let i=0;i<3;i++){b[i]+=r.n[i]*r.signal;for(let j=0;j<3;j++)A[i][j]+=r.n[i]*r.n[j];}}let x=!dark&&usable.length>=3?solve(A,b):null,valid=x&&norm(x)>.01;results.push({face,readings,valid:!!valid,est:valid?unit(x):null,count:usable.length,strength:readings.reduce((a,r)=>a+r.signal,0)});}results.sort((a,b)=>Number(b.valid)-Number(a.valid)||b.strength-a.strength);return results[0];}
+function step(dt){let rem=dt;while(rem>1e-8){let h=Math.min(4,rem);rem-=h;[S.r,S.v]=verlet(S.r,S.v,h);[S.rh,S.vh]=verlet(S.rh,S.vh,h);if(gnss()){let a=1-Math.exp(-h/12);S.rh=add(S.rh,mul(sub(add(S.r,[.001,-.001,.0005]),S.rh),a));S.vh=add(S.vh,mul(sub(S.v,S.vh),a));}else{ // small unmodelled acceleration in estimator, km/s²
+S.vh=add(S.vh,mul([1e-8,-2e-8,1e-8],h));}
+let w=omega(),wm=add(w,bias);if(norm(w)>0)S.q=qnorm(qmul(S.q,qaxis(w,norm(w)*h)));S.qh=qnorm(qmul(S.qh,qaxis(wm,norm(wm)*h)));S.qi=qnorm(qmul(S.qi,qaxis(wm,norm(wm)*h)));S.t+=h;S.measurement=measure();if($('ms-correct').checked&&S.measurement.valid){let predicted=qrot(S.qh,S.measurement.est),axis=cross(predicted,sunI),a=angle(predicted,sunI);if(norm(axis)>1e-8)S.qh=qnorm(qmul(qaxis(axis,a*(1-Math.exp(-h/8))),S.qh));}}}
+function satPos(){orbitR=3+1.5+3.5*Math.log1p(Number($('ms-orbit').value)/1200)/Math.log1p(80000/1200);return mul(unit(S.r),orbitR);}
+function resize(){let r=cv.getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;if(!W||!H)return;cv.width=Math.round(W*ratio);cv.height=Math.round(H*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);}
+new ResizeObserver(resize).observe(cv);
+function camera(){let target=focus==='sat'?satPos():focus==='all'?[1,0,0]:planets[focus].p;let distance=({earth:24,sat:5.1,sun:19,jupiter:21,all:66}[focus])/zoom;eye=add(target,mul([Math.cos(pitch)*Math.cos(yaw),Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch)],distance));forward=unit(sub(target,eye));right=unit(cross(forward,[0,0,1]));up=unit(cross(right,forward));focal=Math.min(W,H)*1.16;}
+function project(p){let v=sub(p,eye),z=dot(v,forward);if(z<.12)return null;return [W/2+focal*dot(v,right)/z,H/2-focal*dot(v,up)/z,z];}
+function line(points,color,width=1,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();let pen=false;for(let p of points){let s=project(p);if(!s){pen=false;continue;}if(!pen){ctx.moveTo(s[0],s[1]);pen=true;}else ctx.lineTo(s[0],s[1]);}ctx.stroke();ctx.setLineDash([]);}
+function label(s,t,c='#cbd5e1',size=11){if(!s||s[0]<-80||s[0]>W+80||s[1]<-40||s[1]>H+40)return;ctx.font=`600 ${size}px Inter,Arial`;ctx.strokeStyle='#030712';ctx.lineWidth=3;ctx.strokeText(t,s[0],s[1]);ctx.fillStyle=c;ctx.fillText(t,s[0],s[1]);}
+function arrow(o,v,l,c,name){if(norm(v)<1e-12)return;let end=add(o,mul(unit(v),l)),a=project(o),b=project(end);if(!a||!b)return;line([o,end],c,1.9);let th=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-9*Math.cos(th-.43),b[1]-9*Math.sin(th-.43));ctx.lineTo(b[0]-9*Math.cos(th+.43),b[1]-9*Math.sin(th+.43));ctx.closePath();ctx.fill();label([b[0]+5,b[1]-5],name,c,12);}
+// Procedural planet artwork, drawn as lit discs; camera and all geometry are 3D.
+function texture(type){let c=document.createElement('canvas');c.width=c.height=384;let g=c.getContext('2d'),d=g.createImageData(384,384);const continents=[[-.38,.22,.32,.35],[-.12,-.27,.13,.32],[.32,.28,.27,.18],[.35,-.04,.17,.33],[.65,.37,.3,.2],[.65,-.31,.15,.1]];for(let y=0;y<384;y++)for(let x=0;x<384;x++){let u=(x-191.5)/191.5,v=(191.5-y)/191.5,r=u*u+v*v;if(r>1)continue;let z=Math.sqrt(1-r),n=Math.sin(x*.24+Math.sin(y*.09)*2)*Math.sin(y*.27+x*.03),n2=Math.sin(x*.071+y*.041)*Math.cos(y*.09-x*.031),s=Math.max(.16,Math.min(1,.62*z-.49*u+.16*v+.33)),rgb;
+if(type==='sun'){let a=20*n+15*n2+16*Math.sin(x*.8)*Math.cos(y*.9);rgb=[255,155+a+54*z,33+a*.65+70*z];s=.8+.2*z;}
+else if(type==='earth'){let land=continents.some(([a,b,w,h])=>((u-a)/w)**2+((v-b)/h)**2<1+.25*n+.22*n2);rgb=land?[69+22*n2,126+36*n2,75+15*n]:[19+9*n,70+24*z,142+45*z];let cloud=Math.max(0,(Math.sin(x*.045+y*.075+Math.sin(x*.025)*4)+.45*n2-.65)*.7);if(Math.abs(v)>.86)cloud=Math.max(cloud,.75);rgb=rgb.map(k=>k*(1-cloud)+220*cloud);}
+else if(type==='jupiter'){let t=Math.sin(v*27+1.6*Math.sin(u*3+v*2))+.4*Math.sin(v*65+u*5)+.3*n;rgb=[204+24*t,171+25*t,133+24*t];if(((u-.42)/.16)**2+((v+.3)/.075)**2<1)rgb=[172+15*n,86+16*n,57+10*n];}
+else if(type==='mars'){rgb=[184+24*n2,83+14*n2,45+10*n];}else{rgb=[143+30*n2+10*n,143+30*n2+10*n,148+30*n2];}
+let i=(y*384+x)*4;d.data[i]=rgb[0]*s;d.data[i+1]=rgb[1]*s;d.data[i+2]=rgb[2]*s;d.data[i+3]=255;}g.putImageData(d,0,0);return c;}
+for(let p of Object.values(planets))p.tex=texture(p.type);
+function sphere(p){let a=project(p.p);if(!a)return;let rad=focal*p.r/a[2];if(rad<.5||a[0]+rad<0||a[0]-rad>W||a[1]+rad<0||a[1]-rad>H)return;if(p.type==='sun'||p.type==='earth'){let glow=ctx.createRadialGradient(a[0],a[1],rad*.84,a[0],a[1],rad*1.35);glow.addColorStop(0,p.type==='sun'?'#f59e0b55':'#60a5fa55');glow.addColorStop(1,'#00000000');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a[0],a[1],rad*1.35,0,Math.PI*2);ctx.fill();}ctx.drawImage(p.tex,a[0]-rad,a[1]-rad,rad*2,rad*2);label([a[0]-p.name.length*3.4,a[1]+rad+15],p.name,p.type==='sun'?'#fbbf24':'#cbd5e1');}
+function field(p,axis,col){let e1=unit(cross(axis,Math.abs(axis[0])>.9?[0,1,0]:[1,0,0])),e2=cross(axis,e1);for(let L of [1.55,2.25,3.15])for(let az=0;az<Math.PI*2;az+=Math.PI/2){let a=Math.asin(Math.sqrt(1/L)),pts=[];for(let i=0;i<=60;i++){let t=a+(Math.PI-2*a)*i/60,r=L*p.r*Math.sin(t)**2;pts.push(add(p.p,add(mul(axis,r*Math.cos(t)),mul(add(mul(e1,Math.cos(az)),mul(e2,Math.sin(az))),r*Math.sin(t)))));}line(pts,col,.85);}}
+function orbit(){let pts=[];for(let i=0;i<=150;i++){let a=i/150*Math.PI*2;pts.push([orbitR*Math.cos(a),orbitR*Math.sin(a),0]);}line(pts,'#6982a3aa',1,[5,5]); // shadow cylinder schematic
+let p=[];for(let j=0;j<=60;j++){let a=j/60*2*Math.PI;p.push([3,3*Math.cos(a),3*Math.sin(a)]);}line(p,'#47556966',.8,[3,5]);for(let a of [0,Math.PI/2,Math.PI,3*Math.PI/2])line([[0,3*Math.cos(a),3*Math.sin(a)],[orbitR+3,3*Math.cos(a),3*Math.sin(a)]],'#64748b55',.8,[3,5]);}
+function boxFaces(center,size,q,origin,scale,color,arr){let corners=[];for(let z of [-1,1])for(let y of [-1,1])for(let x of [-1,1])corners.push(add(origin,mul(qrot(q,add(center,[x*size[0]/2,y*size[1]/2,z*size[2]/2])),scale)));let faces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];for(let f of faces){let v=f.map(i=>project(corners[i]));if(v.some(x=>!x))continue;arr.push({v,z:v.reduce((s,a)=>s+a[2],0)/4,color});}}
+function spacecraft(p){let s=focus==='sat'?.78:focus==='all'?.36:.52,faces=[];boxFaces([0,0,0],[1.04,.8,1.18],S.q,p,s,'#9fb2c8',faces);for(let a of [-1,1]){boxFaces([a*1.43,0,0],[1.8,.05,.87],S.q,p,s,'#174688',faces);for(let i=0;i<5;i++)boxFaces([a*(.75+i*.32),0,.02],[.018,.063,.88],S.q,p,s,'#83c5f5',faces);boxFaces([a*1.43,0,0],[1.81,.065,.018],S.q,p,s,'#83c5f5',faces);}
+for(let face of ($('ms-dual').checked?[1,-1]:[1])){let z=face*.67;boxFaces([0,0,z],[.36,.36,.075],S.q,p,s,'#087f63',faces);boxFaces([0,0,z+face*.065],[.115,.115,.08],S.q,p,s,'#fbbf24',faces);for(let a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){let b=Number($('ms-beta').value)*D, n=[Math.sin(b)*Math.cos(a),Math.sin(b)*Math.sin(a),face*Math.cos(b)],center=[.33*Math.cos(a),.33*Math.sin(a),z-face*.06],q=qmul(S.q,qfrom([0,0,1],n));let o=add(p,mul(qrot(S.q,center),s));boxFaces([0,0,0],[.32,.32,.055],q,o,s,'#0b8a68',faces);boxFaces([0,0,.055],[.12,.12,.06],q,o,s,'#fbbf24',faces);}}
+faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.v.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle='#0c1b30';ctx.lineWidth=.65;ctx.stroke();}let a=project(p);label(a?[a[0]+12,a[1]-20]:null,'PROJE UYDUSU','#e2e8f0');}
+function flareDraw(){if(!S.flare)return;let f=S.flare,age=f.age,p=planets.sun.p,amp={C:.7,M:1,X:1.4}[f.cls];let pulse=Math.max(.05,1-Math.min(1,age/12));for(let k=0;k<8;k++){let az=k*2.399,pts=[];for(let i=0;i<=40;i++){let t=i/40,rad=4.4+Math.sin(Math.PI*t)*(1.5+amp*1.9)*pulse;let theta=(t-.5)*.8;pts.push(add(p,[rad*Math.cos(theta),rad*Math.sin(theta)*Math.cos(az),rad*Math.sin(theta)*Math.sin(az)]));}line(pts,`rgba(255,${155+k*7},55,${.3+.6*pulse})`,1.6+amp*.9);}if(age<=12){let x=-27+27*clamp(age/8.5,0,1.25),pts=[];for(let i=0;i<=65;i++){let a=i/65*Math.PI*2;pts.push([x,3.6*Math.cos(a),3.6*Math.sin(a)]);}line(pts,'#fde68abb',2,[5,4]);label(project([x,0,4.3]),'EM ışınımı','#fde68a');}if(f.cme){let progress=clamp(age/24,0,1),x=-27+27*progress;for(let k=0;k<4;k++){let pts=[];for(let i=0;i<=60;i++){let a=i/60*2*Math.PI,rad=(1.5+2*progress)*(1+k*.12);pts.push([x-k*.65,rad*Math.cos(a),rad*Math.sin(a)]);}line(pts,'#fb923c99',2);}label(project([x,0,5]),'CME','#fb923c');}}
+function draw(){if(!W||!H)return;camera();ctx.clearRect(0,0,W,H);let bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#030611');bg.addColorStop(1,'#0a1224');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);for(let a of stars){ctx.fillStyle=`rgba(195,217,248,${a[3]})`;ctx.beginPath();ctx.arc(a[0]*W,a[1]*H,a[2],0,Math.PI*2);ctx.fill();}let p=satPos();orbit();if(show('fields')){field(planets.earth,magAxis,'#a78bfa66');field(planets.jupiter,unit([.18,0,-1]),'#c084fc66');field(planets.sun,[0,0,1],'#f59e0b55');}let items=Object.values(planets).map(o=>({z:project(o.p)?.[2]||-1,draw:()=>sphere(o)}));items.push({z:project(p)?.[2]||-1,draw:()=>spacecraft(p)});items.sort((a,b)=>b.z-a.z).forEach(o=>o.draw());flareDraw();let l=focus==='sat'?1.4:focus==='all'?4:2.9;let m=S.measurement||measure();if(show('r'))arrow([0,0,0],p,orbitR,colors.r,'r');if(show('v'))arrow(p,S.v,l,colors.v,'v');if(show('s'))arrow(p,sunI,l,colors.s,'S');if(show('est')&&m.valid)arrow(p,qrot(S.q,m.est),l*.83,colors.est,'Ŝ');if(show('b'))arrow(p,localB(),l*.8,colors.b,'B');if(show('w'))arrow(p,qrot(S.q,omega()),l*.7,colors.w,'ω');if(show('g'))arrow(p,gravity(S.r),l*.8,colors.g,'g');if(show('n'))arrow(p,mul(p,-1),l*.66,colors.n,'N');if(show('j'))arrow(p,sub(mul(sub(jHelio,eHelio),AU),S.r),l,colors.j,'J');if(show('axes'))for(let [i,c] of [[0,'#f87171'],[1,'#4ade80'],[2,'#60a5fa']]){let v=[0,0,0];v[i]=1;arrow(p,qrot(S.q,v),l*.45,c,['Xb','Yb','Zb'][i]);}}
+function rows(id,data){$(id).innerHTML=data.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');}
+function clock(t){let h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=Math.floor(t)%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':');}
+function refresh(){let m=S.measurement=measure(),dark=eclipse(),alt=norm(S.r)-RE,b=localB(),err=norm(sub(S.rh,S.r))*1000,j=unit(sub(mul(sub(jHelio,eHelio),AU),S.r)),a=omega(),sb=bodySun(),observable=angle(qrot(S.qh,sb),sunI)/D,imuOnly=angle(qrot(S.qi,sb),sunI)/D;
+$('ms-clock').textContent='T + '+clock(S.t);$('ms-phase-label').textContent=dark?'DÜNYA GÖLGESİ • UMBRA (yaklaşık)':'GÜNEŞ GÖRÜNÜR';$('ms-alt-kpi').textContent=alt.toFixed(0)+' km';$('ms-gnss-kpi').textContent=gnss()?'KİLİTLİ':'KESİNTİ';$('ms-gnss-kpi').style.color=gnss()?'#6ee7b7':'#fda4af';$('ms-sun-kpi').textContent=m.valid?'GEÇERLİ':dark?'GÖLGE':'GEÇERSİZ';$('ms-sun-kpi').style.color=m.valid?'#6ee7b7':'#fbbf24';$('ms-pos-kpi').textContent=err.toFixed(2)+' m';$('ms-spin-value').textContent=Number($('ms-spin').value).toFixed(2)+' °/s';
+rows('ms-orbit-data',[['r [km]',fmt(S.r,1)],['v [km/s]',fmt(S.v,3)],['Hız [km/s]',norm(S.v).toFixed(3)],['Periyot [saat]',(2*Math.PI*Math.sqrt(norm(S.r)**3/MU)/3600).toFixed(2)],['B [µT]',fmt(b,3)],['|B| [µT]',norm(b).toFixed(4)],['g [m/s²]',fmt(mul(gravity(S.r),1000),3)],['Jüpiter doğrultusu',fmt(j,3)],['S (referans)',fmt(sunI,3)],['Işınım [W/m²]',dark?'0 (gölge)':'1361 (AM0)']]);
+rows('ms-imu-data',[['S gerçek',fmt(sb,3)],['Ŝ kestirilen',m.valid?fmt(m.est,3):'—'],['Güneş ölçüm hatası',m.valid?(angle(sb,m.est)/D).toFixed(2)+'°':'—'],['Jiroskop [°/s]',fmt(mul(add(a,bias),1/D),4)],['İvmeölçer [m/s²]','0.000, 0.000, 0.000'],['B gövde [µT]',fmt(qrot(qconj(S.q),b),3)],['Quaternion q̂',fmt(S.qh,3)],['IMU + Güneş*',observable.toFixed(3)+'°'],['Yalnız IMU*',imuOnly.toFixed(3)+'°']]);$('ms-channels').innerHTML=m.readings.map((r,i)=>`<div><b>CH${i+1}</b>${r.v.toFixed(2)} V<div class="ms-bar"><i style="width:${r.v/3.3*100}%"></i></div>${r.code}/1023</div>`).join('');$('ms-face').textContent=`${m.face===1?'+Z':'−Z'} yüzü · ${m.count}/5 kullanılabilir kanal. * Hata: Güneş doğrultusundaki yönelim bileşeni, tam 3 eksenli doğruluk değildir.`;
+$('ms-nav-status').innerHTML=gnss()?'<span class="ms-green">GNSS mevcut</span> · Konum/hız kestirimi örnek ölçümlerle düzeltiliyor.':'<span class="ms-danger">GNSS kesintisi</span> · Yörünge modeli ve jiroskop yayılımı aktif. '+(m.valid?'Güneş yön düzeltmesi kullanılabilir.':'Optik referans yok; yalnız ataletsel yönelim.');if(alt>36000)$('ms-nav-status').innerHTML+='<br>Tanımlı GNSS uzay hizmet hacmi dışında; erişim görev koşullarına bağlı.';
+let f=S.flare;if(f){let e=Math.min(1,f.age/8.5),c=Math.min(1,f.age/24);$('ms-flare-status').innerHTML=`<span class="ms-accent">${f.cls}1 patlaması</span> · ${e<1?'EM yayılıyor':'EM Dünya’ya ulaştı'} (${(e*499).toFixed(0)} s / 499 s)${f.cme?`<br>CME: ${(c*41.55).toFixed(1)} / 41.6 saat${c>=1?' · temsili varış':''}`:''}${f.inject&&e>=1?'<br>Örnek GNSS kesintisi uygulandı.':''}`;}else $('ms-flare-status').textContent='Nominal Güneş aktivitesi.';}
+function frame(now){let dt=Math.min(.2,Math.max(0,(now-last)/1000));last=now;if(S.run){if(S.flare){let old=S.flare.age;S.flare.age=Math.min(30,S.flare.age+dt);if(old<8.5&&S.flare.age>=8.5&&S.flare.inject)S.flareLoss=true;}step(dt*Number($('ms-speed').value));}draw();if(now-lastUI>150){lastUI=now;refresh();}requestAnimationFrame(frame);}
+$('ms-play').onclick=()=>{S.run=!S.run;$('ms-play').textContent=S.run?'⏸ Duraklat':'▶ Devam et';$('ms-play').setAttribute('aria-pressed',String(S.run));};$('ms-reset').onclick=reset;
+document.querySelectorAll('#ms-focus button').forEach(b=>b.onclick=()=>setFocus(b.dataset.focus));$('ms-orbit').onchange=()=>{let a=Math.atan2(S.r[1],S.r[0]);setPhase(a);refresh();};$('ms-eclipse').onclick=()=>{setPhase(0);setFocus('earth');refresh();};$('ms-light').onclick=()=>{setPhase(Math.PI);setFocus('earth');refresh();};$('ms-point').onclick=()=>{S.q=qfrom([0,0,1],sunI);refresh();};$('ms-loss').onclick=()=>{S.manual=true;refresh();};$('ms-restore').onclick=()=>{S.manual=false;S.flareLoss=false;refresh();};$('ms-flare').onclick=()=>{S.flare={age:0,cls:$('ms-flare-class').value,cme:$('ms-cme').checked,inject:$('ms-flare-gnss').checked};S.flareLoss=false;setFocus('all');refresh();};$('ms-flare-reset').onclick=()=>{S.flare=null;S.flareLoss=false;refresh();};for(let id of ['ms-dual','ms-beta','ms-correct','ms-spin'])$(id).addEventListener('input',refresh);
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.008;pitch=clamp(pitch+(e.clientY-drag[1])*.008,-1.45,1.45);drag=[e.clientX,e.clientY];});cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.35,3.2);},{passive:false});
+reset();resize();requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
